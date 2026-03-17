@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<div th:fragment="content">
+
+    <div class="container-fluid">
+        <div class="mb-4">
+            <h2 class="fw-bold">다운로드</h2>
+            <p class="text-muted mb-0">원하는 자료 카테고리를 선택하세요.</p>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/downloader/program}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-primary-subtle text-primary mb-3">
+                                <i class="bi bi-window"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">프로그램</h5>
+                            <p class="text-muted mb-0">업무, EnHair, 보안, 문서 프로그램</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/downloader/manual}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-success-subtle text-success mb-3">
+                                <i class="bi bi-journal-text"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">매뉴얼</h5>
+                            <p class="text-muted mb-0">ERP, 3D, 프로모션, CRM 매뉴얼</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/downloader/document}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-info-subtle text-info mb-3">
+                                <i class="bi bi-file-earmark-richtext"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">문서</h5>
+                            <p class="text-muted mb-0">문서 양식, PPT 템플릿, 규정 사항</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/downloader/edu}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-warning-subtle text-warning mb-3">
+                                <i class="bi bi-mortarboard"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">교육실</h5>
+                            <p class="text-muted mb-0">교육 자료 및 E 러닝 센터</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/downloader/video}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-danger-subtle text-danger mb-3">
+                                <i class="bi bi-camera-video"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">영상자료</h5>
+                            <p class="text-muted mb-0">업무 관련 영상 자료</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/downloader/venture}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-secondary-subtle text-secondary mb-3">
+                                <i class="bi bi-lightbulb"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">사내벤처</h5>
+                            <p class="text-muted mb-0">관련 서식 및 안내 자료</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <style>
+        .downloader-card {
+            border-radius: 18px;
+            transition: all .2s ease;
+        }
+
+        .downloader-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+        }
+
+        .icon-wrap {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+    </style>
+
+</div>
+</html>

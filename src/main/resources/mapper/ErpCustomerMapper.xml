@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.board.board.mapper.ErpCustomerMapper">
+
+    <select id="searchAllCustomers"
+            resultType="com.board.board.dto.CustomerRowDto">
+        SELECT
+            a.saupjang AS saupjang,
+            ASPE_SAUPJANG_NAME(a.saupjang) AS saupjangName,
+            a.mbs_no AS mbsNo,
+            a.mbs_name AS mbsName,
+            a.hp_no AS hpNo
+        FROM ERPWMGT1AC a
+        WHERE (
+            a.mbs_name LIKE '%' || #{keyword} || '%'
+            OR a.mbs_no LIKE '%' || #{keyword} || '%'
+            OR a.saupjang LIKE '%' || #{keyword} || '%'
+            OR ASPE_SAUPJANG_NAME(a.saupjang) LIKE '%' || #{keyword} || '%'
+        )
+        ORDER BY a.saupjang, a.mbs_name
+    </select>
+
+    <select id="searchCustomersBySaupjang"
+            resultType="com.board.board.dto.CustomerRowDto">
+        SELECT
+            a.saupjang AS saupjang,
+            ASPE_SAUPJANG_NAME(a.saupjang) AS saupjangName,
+            a.mbs_no AS mbsNo,
+            a.mbs_name AS mbsName,
+            a.hp_no AS hpNo
+        FROM ERPWMGT1AC a
+        WHERE a.saupjang = #{saupjang}
+          AND (
+            a.mbs_name LIKE '%' || #{keyword} || '%'
+            OR a.mbs_no LIKE '%' || #{keyword} || '%'
+          )
+        ORDER BY a.mbs_name
+    </select>
+
+</mapper>

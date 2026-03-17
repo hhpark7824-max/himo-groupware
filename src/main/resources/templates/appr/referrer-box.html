@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>참조함</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Optional: Hide the form by default */
+        .comment-form { display: none; }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-6xl mx-auto px-6 py-10">
+    <h1 class="text-3xl font-extrabold mb-6">참조함</h1>
+
+    <div class="flex justify-between mb-4">
+        <div class="space-x-2">
+            <a th:href="@{/appr/approve-box(loginUserId=${loginUserId})}" class="px-4 py-2 bg-gray-200 text-gray-800 rounded">결재함</a>
+            <a th:href="@{/appr/referrer-box(loginUserId=${loginUserId})}" class="px-4 py-2 bg-blue-600 text-white rounded">참조함</a>
+            <a th:href="@{/appr/collaborator-box(loginUserId=${loginUserId})}" class="px-4 py-2 bg-gray-200 text-gray-800 rounded">협조함</a>
+        </div>
+        
+        <div>
+            <a th:href="@{/appr/home}" class="px-4 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 transition duration-150 ease-in-out">
+                전자결재 홈
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-100">
+            <tr>
+                <th class="p-3 text-left w-1/12">ID</th>
+                <th class="p-3 text-left w-4/12">문서 제목</th> <th class="p-3 text-left w-1/12">역할</th>
+                <th class="p-3 text-left w-1/12">상태</th>
+                <th class="p-3 text-left w-2/12">지정일</th>
+                <th class="p-3 text-left w-2/12">처리</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="t : ${tasks}" class="border-t">
+                <td class="p-3" th:text="${t.documentId}"></td>
+                <td class="p-3">
+                    <a th:href="@{/appr/{id}(id=${t.documentId})}"
+                       class="text-blue-600 hover:underline"
+                       th:text="${t.document.title}"></a> </td>
+                <td class="p-3 text-purple-600 font-medium">참조자</td>
+                <td class="p-3">
+                    <span th:text="${t.status}"></span>
+                    <div th:if="${t.status.name() == 'REFERRED' and t.commentTxt != null}">
+                        <p class="text-xs text-gray-500">
+                            의견: <span th:text="${t.commentTxt}"></span>
+                        </p>
+                    </div>
+                </td>
+                <td class="p-3" th:text="${#dates.format(t.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                
+                <td class="p-3">
+                    <div th:if="${t.status.name() == 'WAITING'}">
+                        <button 
+                            type="button" 
+                            class="px-3 py-1 bg-gray-700 text-white rounded text-xs hover:bg-gray-800 transition toggle-btn"
+                            th:data-line-id="${t.id}">
+                            확인 및 의견 등록
+                        </button>
+                    </div>
+                    <div th:if="${t.status.name() == 'REFERRED'}">
+                        <span class="text-xs text-green-600">처리 완료</span>
+                    </div>
+                </td>
+            </tr>
+            
+            <tr th:each="t : ${tasks}" class="comment-row" th:id="'comment-row-' + ${t.id}">
+                <td colspan="6" class="p-3">
+                    <form 
+                        th:action="@{/appr/reference/{lineId}/complete(lineId=${t.id})}" 
+                        method="post" 
+                        class="comment-form bg-yellow-50 p-4 rounded-lg border border-yellow-200"
+                        th:id="'form-' + ${t.id}">
+                        
+                        <input type="hidden" name="action" value="reference">
+                        <input type="hidden" name="documentId" th:value="${t.documentId}">
+
+                        <div class="mb-3">
+                            <label for="comment" class="block text-sm font-medium text-gray-700">참조 의견 (선택 사항)</label>
+                            <textarea id="comment" name="comment" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="px-4 py-2 bg-yellow-600 text-white rounded font-medium hover:bg-yellow-700 transition">
+                            참조 확인 완료
+                        </button>
+                    </form>
+                </td>
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(tasks)}">
+                <td colspan="6" class="p-6 text-center text-gray-400">참조할 문서가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.toggle-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const lineId = e.target.dataset.lineId;
+            const form = document.getElementById('form-' + lineId);
+            
+            // 폼 토글 기능
+            if (form) {
+                if (form.style.display === 'none' || form.style.display === '') {
+                    form.style.display = 'block';
+                } else {
+                    form.style.display = 'none';
+                }
+            }
+        });
+    });
+</script>
+</body>
+</html>

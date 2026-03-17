@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.board.board.mapper.AuthorityResultMapper">
+
+    <select id="selectUserLevel" resultType="string">
+        SELECT user_level
+        FROM ba9040
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectSaupjangName" resultType="string">
+        SELECT ASPE_SAUPJANG_NAME(#{saupjang, jdbcType=VARCHAR})
+        FROM dual
+    </select>
+
+</mapper>

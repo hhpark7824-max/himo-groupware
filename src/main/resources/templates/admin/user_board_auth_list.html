@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>사용자별 게시판 권한 관리</title>
+
+    <style>
+        .container-admin {
+            max-width: 950px;
+            margin-top: 3rem;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.05);
+        }
+        .header-box {
+            background-color: #e9f0fe;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            border-left: 5px solid #007bff;
+        }
+        .table thead th {
+            background-color: #4a69bd;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+        .table tbody td {
+            font-size: 0.95rem;
+            vertical-align: middle;
+        }
+        .search-container { max-width: 430px; }
+    </style>
+</head>
+
+<body>
+<div th:fragment="content">
+
+    <div class="container container-admin">
+
+        <!-- 헤더 박스 -->
+        <div class="header-box">
+            <h2 class="text-primary mb-1">
+                <i class="bi bi-people-fill me-2"></i>
+                사용자별 게시판 권한 관리
+            </h2>
+            <p class="text-muted small m-0">
+                사용자 목록을 확인하고 게시판 접근 권한을 설정할 수 있습니다.
+            </p>
+        </div>
+
+        <!-- 검색 -->
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <form method="get" th:action="@{/admin/user/board-auth}" class="search-container">
+                <div class="input-group">
+                    <input type="text"
+                           class="form-control"
+                           name="keyword"
+                           th:value="${keyword}"
+                           placeholder="사용자 ID, 이름 또는 사업장 검색...">
+
+                    <button class="btn btn-primary" type="submit">
+                        <i class="bi bi-search"></i> 검색
+                    </button>
+
+                    <a th:if="${keyword != null and #strings.length(keyword) > 0}"
+                       th:href="@{/admin/user/board-auth}"
+                       class="btn btn-outline-danger"
+                       title="검색 초기화">
+                        <i class="bi bi-x"></i>
+                    </a>
+                </div>
+            </form>
+
+            <div class="small text-muted">
+                총 사용자:
+                <span class="fw-bold text-dark" th:text="${totalCount}">0</span> 명
+            </div>
+        </div>
+
+        <!-- 사용자 목록 -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0">
+                        <thead class="table-dark">
+                        <tr>
+                            <th class="ps-4" style="width: 15%;">ID</th>
+                            <th style="width: 35%;">사업장</th>
+                            <th style="width: 15%;" class="text-center">권한</th>
+                            <th style="width: 25%;" class="text-center">권한 설정</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td class="fw-bold ps-4" th:text="${u.userId}"></td>
+                            <td th:text="${u.saupjang}"></td>
+
+                            <td class="text-center">
+                                <span th:if="${u.role == 'ROLE_ADMIN'}" class="badge bg-danger">
+                                    <i class="bi bi-key-fill"></i> 관리자
+                                </span>
+                                <span th:unless="${u.role == 'ROLE_ADMIN'}" class="badge bg-success">
+                                    <i class="bi bi-person-fill"></i> 일반 사용자
+                                </span>
+                            </td>
+
+                            <td class="text-center">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   th:href="@{/admin/user/board-auth/{id}(id=${u.userId})}">
+                                    <i class="bi bi-gear-fill"></i> 권한 설정
+                                </a>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(users)}">
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                검색 결과가 없거나 등록된 사용자가 없습니다.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 페이징 (현재페이지 ±2 + ... + 첫/끝 고정) -->
+        <nav class="mt-4" th:if="${totalPages > 1}">
+            <ul class="pagination justify-content-center mb-0">
+
+                <!-- Prev -->
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link"
+                       th:if="${currentPage > 0}"
+                       th:href="@{/admin/user/board-auth(page=${currentPage - 1}, keyword=${keyword})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <span class="page-link" th:if="${currentPage == 0}">
+                        <i class="bi bi-chevron-left"></i>
+                    </span>
+                </li>
+
+                <!-- First -->
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/user/board-auth(page=0, keyword=${keyword})}">1</a>
+                </li>
+
+                <!-- Left ellipsis -->
+                <li class="page-item disabled" th:if="${currentPage > 3}">
+                    <span class="page-link">…</span>
+                </li>
+
+                <!-- Middle -->
+                <li class="page-item"
+                    th:each="p : ${#numbers.sequence(
+                                T(java.lang.Math).max(1, currentPage - 2),
+                                T(java.lang.Math).min(totalPages - 2, currentPage + 2)
+                            )}"
+                    th:if="${p >= 1 and p <= totalPages - 2}"
+                    th:classappend="${p == currentPage} ? 'active'">
+                    <a class="page-link"
+                       th:text="${p + 1}"
+                       th:href="@{/admin/user/board-auth(page=${p}, keyword=${keyword})}">
+                    </a>
+                </li>
+
+                <!-- Right ellipsis -->
+                <li class="page-item disabled" th:if="${currentPage < totalPages - 4}">
+                    <span class="page-link">…</span>
+                </li>
+
+                <!-- Last -->
+                <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'active'">
+                    <a class="page-link"
+                       th:text="${totalPages}"
+                       th:href="@{/admin/user/board-auth(page=${totalPages - 1}, keyword=${keyword})}">
+                    </a>
+                </li>
+
+                <!-- Next -->
+                <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                    <a class="page-link"
+                       th:if="${currentPage < totalPages - 1}"
+                       th:href="@{/admin/user/board-auth(page=${currentPage + 1}, keyword=${keyword})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <span class="page-link" th:if="${currentPage >= totalPages - 1}">
+                        <i class="bi bi-chevron-right"></i>
+                    </span>
+                </li>
+            </ul>
+
+            <div class="text-center text-muted small mt-2">
+                <span th:text="${currentPage + 1}">1</span> / <span th:text="${totalPages}">1</span> 페이지
+            </div>
+        </nav>
+
+        <!-- 관리자 홈으로 -->
+        <div class="text-center mt-5 pt-3 border-top">
+            <a href="/admin/home" class="btn btn-outline-info btn-lg shadow-sm">
+                <i class="bi bi-house-door-fill"></i> 관리자 홈으로
+            </a>
+        </div>
+
+    </div>
+
+</div>
+</body>
+</html>

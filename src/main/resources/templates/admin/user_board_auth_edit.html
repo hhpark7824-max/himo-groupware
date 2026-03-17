@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${user.userId} + ' 게시판 권한 설정'"></title>
+
+    <style>
+        .container-custom {
+            max-width: 800px;
+            margin-top: 4rem;
+        }
+
+        .auth-table th {
+            background-color: #4a69bd;
+            color: white;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .auth-table td {
+            vertical-align: middle;
+            text-align: center;
+        }
+
+        .board-name {
+            text-align: left;
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+<div th:fragment="content">
+
+    <div class="container container-custom">
+
+        <h2 class="mb-4 text-primary">
+            <i class="bi bi-person-gear me-2"></i>
+            사용자 게시판 권한 설정
+        </h2>
+
+        <form action="/admin/user/board-auth/save" method="post"
+              class="card shadow p-4">
+
+            <input type="hidden" name="userId" th:value="${user.userId}"/>
+
+            <table class="table table-bordered auth-table">
+                <thead>
+                <tr>
+                    <th style="width:50%">게시판</th>
+                    <th style="width:25%">읽기 (READ)</th>
+                    <th style="width:25%">쓰기 (WRITE)</th>
+                </tr>
+                </thead>
+                <tbody>
+
+                <tr th:each="b : ${boards}">
+                    <td class="board-name" th:text="${b.boardName}"></td>
+
+                    <!-- READ -->
+                    <td>
+                        <input type="checkbox"
+                               name="readBoardIds"
+                               th:value="${b.boardId}"
+                               th:checked="${readBoardIds.contains(b.boardId)}"
+                               class="form-check-input read-check"/>
+                    </td>
+
+                    <!-- WRITE -->
+                    <td>
+                        <input type="checkbox"
+                               name="writeBoardIds"
+                               th:value="${b.boardId}"
+                               th:checked="${writeBoardIds.contains(b.boardId)}"
+                               class="form-check-input write-check"/>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(boards)}">
+                    <td colspan="3" class="text-muted py-3">
+                        등록된 게시판이 없습니다.
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-save"></i> 저장
+                </button>
+                <a href="/admin/user/board-auth"
+                   class="btn btn-outline-secondary btn-lg">
+                    취소
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- =========================
+     READ / WRITE 연동 스크립트
+     ========================= -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        document.querySelectorAll('.write-check').forEach(writeChk => {
+            writeChk.addEventListener('change', () => {
+                const row = writeChk.closest('tr');
+                const readChk = row.querySelector('.read-check');
+
+                // WRITE 체크 시 READ 자동 체크
+                if (writeChk.checked) {
+                    readChk.checked = true;
+                }
+            });
+        });
+
+        document.querySelectorAll('.read-check').forEach(readChk => {
+            readChk.addEventListener('change', () => {
+                const row = readChk.closest('tr');
+                const writeChk = row.querySelector('.write-check');
+
+                // READ 해제 시 WRITE 강제 해제
+                if (!readChk.checked) {
+                    writeChk.checked = false;
+                }
+            });
+        });
+
+    });
+</script>
+
+</body>
+</html>

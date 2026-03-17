@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>새 글 작성</title>
+
+    <style>
+        .container-custom {
+            max-width: 850px;
+            margin-top: 3rem;
+        }
+        .card-write {
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border: none;
+            background-color: #ffffff;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #343a40;
+        }
+        .header-section {
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div th:fragment="content">
+
+    <div class="container container-custom">
+        
+        <div class="d-flex justify-content-between mb-4">
+            <a th:href="@{/board/{id}(id=${boardId})}" class="btn btn-outline-info">
+                <i class="bi bi-arrow-left"></i> 현재 게시판으로
+            </a>
+        </div>
+
+        <h2 class="header-section text-center text-primary">
+            <i class="bi bi-pencil-square me-2"></i> 새 게시글 작성
+        </h2>
+
+        <div class="card card-write">
+
+            <!-- [수정] enctype 추가 -->
+            <form th:action="@{/board/write}"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                <input type="hidden" name="boardId" th:value="${boardId}" />
+
+                <!-- 제목 -->
+                <div class="mb-4">
+                    <label for="postTitle" class="form-label">
+                        제목 <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="postTitle"
+                           name="title"
+                           class="form-control form-control-lg"
+                           placeholder="제목을 입력하세요"
+                           required>
+                </div>
+
+                <!-- 내용 -->
+                <div class="mb-4">
+                    <label for="postContent" class="form-label">
+                        내용 <span class="text-danger">*</span>
+                    </label>
+                    <textarea id="postContent"
+                              name="content"
+                              rows="12"
+                              class="form-control"
+                              placeholder="게시글 내용을 입력하세요"
+                              required></textarea>
+                </div>
+
+                <!-- 비밀글 -->
+                <div class="mb-4">
+                    <label class="form-label">
+                        <input type="checkbox" id="secretCheck" name="secret">
+                        비밀글
+                    </label>
+                </div>
+                <script>
+                document.getElementById("secretCheck").addEventListener("change", function () {
+                    document.getElementById("secretPwBox").style.display =
+                        this.checked ? "block" : "none";
+                });
+                </script>
+
+                <div class="mb-4" id="secretPwBox" style="display:none;">
+                    <label class="form-label">비밀번호</label>
+                    <input type="password"
+                        name="secretPw"
+                        class="form-control"
+                        placeholder="비밀글 비밀번호">
+                </div>
+                
+                <!-- 파일 업로드 -->
+                <div class="mb-4">
+                    <label class="form-label">첨부파일</label>
+                    <input type="file" name="files" multiple class="form-control">
+                    <small class="text-muted">여러 파일 선택 가능</small>
+                </div>
+
+                <!-- 버튼 -->
+                <div class="d-flex justify-content-end pt-3 border-top">
+                    <a th:href="@{/board/{id}(id=${boardId})}"
+                       class="btn btn-outline-secondary btn-lg me-2">
+                        <i class="bi bi-x-circle"></i> 작성 취소
+                    </a>
+
+                    <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                        <i class="bi bi-send-fill"></i> 등록하기
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

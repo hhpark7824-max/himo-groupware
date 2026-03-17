@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.board.board.mapper.OrderSignMapper">
+
+    <select id="selectOrderSignList" parameterType="map" resultType="com.board.board.dto.OrderSignResultDto">
+        SELECT 
+            s.SIGN_ID          as signId,
+            s.SIGN_TYPE        as signType,
+            r.SAUPJANG        as saupjang,
+            ASPE_SAUPJANG_NAME(r.SAUPJANG)  as saupjangName,
+            s.MBS_NO           as mbsNo,
+            c.MBS_NAME           as mbsName,
+            s.ODER_NO          as oderNo,
+            TO_CHAR(s.SIGN_DT, 'YYYY-MM-DD HH24:MI:SS') as signDt,
+            ASPE_EMP_CNAME(s.CONFIRM_USER,'') as confirmUserName,
+            s.FILE_PATH        as filePath
+        FROM ORDER_SIGN s
+        JOIN ERPWREQ1AM r ON s.ODER_NO = r.ODER_NO
+        JOIN ERPWMGT1AC c ON s.MBS_NO = c.MBS_NO
+        <where>
+            <if test="saupjang != null and saupjang != ''">
+                AND r.SAUPJANG = #{saupjang}
+            </if>
+            <if test="oderNo != null and oderNo != ''">
+                AND s.ODER_NO LIKE '%' || #{oderNo} || '%'
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (s.MBS_NO LIKE '%' || #{keyword} || '%' OR c.MBS_NAME LIKE '%' || #{keyword} || '%')
+            </if>
+            <if test="startDate != null and startDate != '' and endDate != null and endDate != ''">
+                AND s.SIGN_DT BETWEEN TO_DATE(#{startDate} || ' 00:00:00', 'YYYY-MM-DD HH24:MI:SS') 
+                                  AND TO_DATE(#{endDate} || ' 23:59:59', 'YYYY-MM-DD HH24:MI:SS')
+            </if>
+        </where>
+        ORDER BY s.SIGN_DT DESC
+    </select>
+
+</mapper>

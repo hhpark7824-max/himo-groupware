@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${title}">전자결재 문서함</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-6xl mx-auto px-6 py-10">
+
+    <!-- 상단 타이틀 -->
+    <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center gap-4">
+            <div class="w-11 h-11 flex items-center justify-center
+                        rounded-xl bg-blue-100 text-blue-600">
+                <i class="bi bi-folder2-open text-xl"></i>
+            </div>
+
+            <div>
+                <h1 class="text-2xl font-extrabold text-gray-800"
+                    th:text="${title}">
+                    문서함
+                </h1>
+                <p class="text-sm text-gray-500 mt-1">
+                    전자결재 문서 목록
+                </p>
+            </div>
+        </div>
+
+        <!-- 기안 버튼 -->
+        <a href="/appr/write"
+           class="inline-flex items-center gap-2
+                  px-6 py-3 rounded-full
+                  bg-blue-600 text-white font-semibold
+                  shadow hover:bg-blue-700 transition">
+            <i class="bi bi-pencil-square"></i>
+            기안서 작성
+        </a>
+    </div>
+
+    <!-- 문서 테이블 -->
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+
+        <table class="w-full border-collapse">
+            <thead class="bg-gray-50 text-gray-600 text-sm">
+            <tr>
+                <th class="px-6 py-4 text-left">제목</th>
+                <th class="px-4 py-4 text-center">상태</th>
+                <th class="px-4 py-4 text-center">작성자</th>
+                <th class="px-4 py-4 text-center">작성일</th>
+            </tr>
+            </thead>
+
+            <tbody class="divide-y">
+
+            <tr th:if="${#lists.isEmpty(documents)}">
+                <td colspan="4"
+                    class="px-6 py-12 text-center text-gray-400">
+                    문서가 없습니다.
+                </td>
+            </tr>
+
+            <tr th:each="doc : ${documents}"
+                class="hover:bg-gray-50 transition">
+
+                <!-- 제목 -->
+                <td class="px-6 py-4">
+                    <a th:href="@{/appr/{id}(id=${doc.id})}"
+                       class="font-semibold text-gray-800 hover:text-blue-600">
+                        <span th:text="${doc.title}">제목</span>
+                    </a>
+                </td>
+
+                <!-- 상태 -->
+                <td class="px-4 py-4 text-center">
+                    <span th:if="${doc.status.name() == 'DRAFT'}"
+                          class="inline-block px-3 py-1 text-xs font-bold
+                                 rounded-full bg-gray-200 text-gray-700">
+                        임시
+                    </span>
+
+                    <span th:if="${doc.status.name() == 'IN_PROGRESS'}"
+                          class="inline-block px-3 py-1 text-xs font-bold
+                                 rounded-full bg-blue-100 text-blue-700">
+                        진행중
+                    </span>
+
+                    <span th:if="${doc.status.name() == 'APPROVED'}"
+                          class="inline-block px-3 py-1 text-xs font-bold
+                                 rounded-full bg-green-100 text-green-700">
+                        승인
+                    </span>
+
+                    <span th:if="${doc.status.name() == 'REJECTED'}"
+                          class="inline-block px-3 py-1 text-xs font-bold
+                                 rounded-full bg-red-100 text-red-700">
+                        반려
+                    </span>
+                </td>
+
+                <!-- 작성자 -->
+                <td class="px-4 py-4 text-center text-gray-700"
+                    th:text="${doc.writerId}">
+                    test1
+                </td>
+
+                <!-- 작성일 -->
+                <td class="px-4 py-4 text-center text-sm text-gray-500"
+                    th:text="${#dates.format(doc.createdAt, 'yyyy-MM-dd')}">
+                    2025-12-15
+                </td>
+            </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <!-- 하단 버튼 -->
+    <div class="mt-8">
+        <a href="/appr/home"
+           class="text-sm text-gray-500 hover:text-gray-700">
+            ← 전자결재 홈
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>

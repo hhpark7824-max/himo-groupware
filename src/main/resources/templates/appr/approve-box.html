@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>결재함 - 결재 대기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-6xl mx-auto px-6 py-10">
+    <h1 class="text-3xl font-extrabold mb-6">결재함 (결재 대기)</h1>
+
+    <div class="flex justify-between mb-4">
+        <div class="space-x-2">
+            <a th:href="@{/appr/approve-box(loginUserId=${loginUserId})}" class="px-4 py-2 bg-blue-600 text-white rounded">결재함</a>
+            <a th:href="@{/appr/referrer-box(loginUserId=${loginUserId})}" class="px-4 py-2 bg-gray-200 text-gray-800 rounded">참조함</a>
+            <a th:href="@{/appr/collaborator-box(loginUserId=${loginUserId})}" class="px-4 py-2 bg-gray-200 text-gray-800 rounded">협조함</a>
+        </div>
+        
+        <div>
+            <a th:href="@{/appr/home}" class="px-4 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 transition duration-150 ease-in-out">
+                전자결재 홈
+            </a>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-100">
+            <tr>
+                <th class="p-3 text-left">문서ID</th>
+                <th class="p-3 text-left">결재순번</th>
+                <th class="p-3 text-left">상태</th>
+                <th class="p-3 text-left">액션</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="t : ${tasks}" class="border-t">
+                <td class="p-3">
+                    <a th:href="@{/appr/{id}(id=${t.documentId})}"
+                       class="text-blue-600 hover:underline"
+                       th:text="${t.documentId}"></a>
+                </td>
+                <td class="p-3" th:text="${t.stepNo} + '차'"></td>
+                <td class="p-3 text-blue-600 font-semibold">결재대기</td>
+                <td class="p-3">
+                    <form th:action="@{/appr/{id}/approve(id=${t.documentId})}"
+                          method="post"
+                          class="inline-flex gap-2">
+                        <input type="hidden" name="approverId" th:value="${t.approverId}"> 
+                        <input type="text" name="comment"
+                               placeholder="의견 (선택)"
+                               class="border px-2 py-1 rounded text-sm">
+                        <button class="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700">
+                            승인
+                        </button>
+                    </form>
+
+                    <form th:action="@{/appr/{id}/reject(id=${t.documentId})}"
+                          method="post"
+                          class="inline-flex gap-2 ml-2">
+                        <input type="hidden" name="approverId" th:value="${t.approverId}"> 
+                        <input type="text" name="comment"
+                               placeholder="반려사유 (선택)"
+                               class="border px-2 py-1 rounded text-sm">
+                        <button class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700">
+                            반려
+                        </button>
+                    </form>
+                </td>
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(tasks)}">
+                <td colspan="4" class="p-6 text-center text-gray-400">결재할 문서가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

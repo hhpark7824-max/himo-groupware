@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+<body>
+<div th:fragment="content" class="container" style="max-width:1100px">
+
+    <h3>계약서 출력</h3>
+
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input id="poderNo" class="form-control"
+                   placeholder="견적서번호">
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100"
+                    onclick="loadContract()">조회</button>
+        </div>
+    </div>
+
+    <div class="mt-3 border p-3 bg-light">
+        <div>고객명: <span id="mbsName"></span></div>
+        <div>전화: <span id="phoneNo"></span></div>
+        <div>금액: <span id="psaleAmt"></span></div>
+        <div>계약여부: <span id="confirmYn"></span>
+            (<span id="confirmDt"></span>)
+        </div>
+    </div>
+
+    <table class="table table-sm mt-3">
+        <thead>
+        <tr>
+            <th>SEQ</th>
+            <th>MODEL</th>
+            <th>SIZE</th>
+            <th>DENS</th>
+            <th>LENG</th>
+            <th>BASE</th>
+            <th>PSALE</th>
+        </tr>
+        </thead>
+        <tbody id="detailBody"></tbody>
+    </table>
+
+    <style>
+        .sign-box {
+            border: 1px solid #ccc;
+            height: 220px;
+            background: #fff;
+        }
+        #signPad {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+
+    <div class="mt-3">
+        <h5>서명</h5>
+        <div class="sign-box">
+            <canvas id="signPad"></canvas>
+        </div>
+        <button class="btn btn-success mt-2"
+                onclick="printPdf()">PDF 출력</button>
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('signPad');
+const ctx = canvas.getContext('2d');
+let drawing = false;
+
+function resize() {
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight;
+}
+window.onload = resize;
+window.onresize = resize;
+
+canvas.onmousedown = e => {
+  drawing = true;
+  ctx.beginPath();
+  ctx.moveTo(e.offsetX, e.offsetY);
+};
+canvas.onmousemove = e => {
+  if(!drawing) return;
+  ctx.lineTo(e.offsetX, e.offsetY);
+  ctx.stroke();
+};
+canvas.onmouseup = () => drawing = false;
+
+function loadContract(){
+  const poderNo = document.getElementById('poderNo').value;
+  fetch('/contract/load?poderNo=' + poderNo)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('mbsName').innerText = d.head.mbsName || '';
+      document.getElementById('phoneNo').innerText = d.head.phoneNo || '';
+      document.getElementById('psaleAmt').innerText = d.head.psaleAmt || '0';
+      document.getElementById('confirmYn').innerText = d.head.confirmYn || 'N';
+      document.getElementById('confirmDt').innerText = d.head.confirmDt || '';
+
+      const tbody = document.getElementById('detailBody');
+      tbody.innerHTML = '';
+      d.details.forEach(x => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${x.poderSeq}</td>
+            <td>${x.pusModel}</td>
+            <td>${x.sizeCode}</td>
+            <td>${x.densityCode}</td>
+            <td>${x.lengthCode}</td>
+            <td>${x.baseAmt}</td>
+            <td>${x.psaleAmt}</td>
+          </tr>`;
+      });
+    });
+}
+
+function printPdf(){
+  const poderNo = document.getElementById('poderNo').value;
+  fetch('/contract/pdf',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      poderNo:poderNo,
+      signImageBase64: canvas.toDataURL()
+    })
+  })
+  .then(r => r.blob())
+  .then(b => window.open(URL.createObjectURL(b)));
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<header th:fragment="topbar" class="topbar-header bg-white shadow-sm">
+
+    <div class="container-fluid h-100 d-flex justify-content-between align-items-center px-4">
+
+        <div class="d-flex align-items-center">
+            
+            <button class="btn btn-outline-secondary me-3 d-lg-none" 
+                    id="sidebarToggle" 
+                    type="button" 
+                    aria-label="Toggle sidebar">
+                <i class="bi bi-list"></i>
+            </button>
+            
+            <h4 class="mb-0 fw-bold text-dark">
+                <span class="d-none d-sm-inline">Hi-Mo GroupWare</span>
+            </h4>
+        </div>
+
+        <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center me-3 px-2 bg-light rounded-pill border">
+                <small class="text-muted me-2">
+                    <i class="bi bi-clock-history me-1"></i>
+                    <span id="sessionTimer">30:00</span>
+                </small>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" 
+                        style="font-size: 0.7rem;" onclick="extendSession()">
+                    연장
+                </button>
+            </div>
+            <div class="me-4 d-none d-sm-block">
+                <a href="#" class="text-primary position-relative" aria-label="Notifications">
+                    <i class="bi bi-bell-fill fs-5"></i>
+                    </a>
+            </div>
+
+            <div class="dropdown">
+                <a class="d-flex align-items-center text-decoration-none dropdown-toggle" 
+                   href="#" 
+                   id="dropdownUser" 
+                   data-bs-toggle="dropdown" 
+                   aria-expanded="false">
+                    
+                    <i class="bi bi-person-circle fs-4 me-2 text-secondary"></i>
+                    <span class="fw-bold text-dark me-2 d-none d-md-inline" th:text="${session.userId}">testUser</span>님
+                </a>
+
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="dropdownUser" style="min-width: 200px;">
+                    
+                    <li class="dropdown-header">
+                        <span class="fw-bold"
+                            th:text="${(session.userId != null ? session.userId : '') + ' / ' + (session.kname != null ? session.kname : '')}">
+                            testUser / UserName
+                        </span>
+
+                        <div class="text-muted small">
+                            <i class="bi bi-person-badge me-1"></i>
+                            <span th:text="${session.role != null and session.role != '' ? session.role : '권한 없음'}">
+                                ROLE_USER
+                            </span>
+                        </div>
+
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-building me-1"></i>
+                            <span th:text="${session.saupjang != null and session.saupjang != '' 
+                                            and session.saupjangName != null and session.saupjangName != '' 
+                                            ? session.saupjang + ' / ' + session.saupjangName 
+                                            : '사업장 없음'}">
+                                1015 / 서초
+                            </span>
+                        </div>
+                    </li>
+                    
+                    <li><hr class="dropdown-divider"></li>
+                    
+                    <li th:if="${session.role == 'ROLE_ADMIN'}">
+                        <a class="dropdown-item text-primary" th:href="@{/admin/home}">
+                            <i class="bi bi-gear-fill me-2"></i> 관리자 홈
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a class="dropdown-item text-danger" th:href="@{/user/logout}">
+                            <i class="bi bi-box-arrow-right me-2"></i> 로그아웃
+                        </a>
+                    </li>
+                    
+                    <li th:if="${session.role == null}" class="text-center">
+                        <small class="text-danger">🚨 세션 권한 오류</small>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</header>

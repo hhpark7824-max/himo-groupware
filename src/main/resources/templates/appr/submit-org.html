@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>결재선 선택 및 상신</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 드래그 앤 드롭을 위한 스타일 (현재 스크립트에는 미포함, 필요 시 추가) */
+        .cursor-grab { cursor: grab; }
+        .dragging { opacity: 0.5; }
+        /* 결재선 항목: 제거 가능함을 시각적으로 보여주기 */
+        .line-item:hover { background-color: #f3f4f6; cursor: pointer; }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-7xl mx-auto px-6 py-10">
+
+    <div class="bg-white rounded-xl shadow p-6 mb-8 border">
+        <h2 class="text-xl font-bold mb-4 text-blue-700">문서 내용 작성</h2>
+
+        <label class="block text-sm font-medium">제목</label>
+        <input id="doc-title" type="text"
+               th:value="${doc.title}"
+               class="w-full border rounded p-2 mb-4" required>
+
+        <label class="block text-sm font-medium">내용</label>
+        <textarea id="doc-content"
+                     rows="8"
+                     class="w-full border rounded p-2"
+                     required
+                     th:text="${doc.content}"></textarea>
+    </div>
+
+    <h1 class="text-2xl font-extrabold mb-6">결재선 선택</h1>
+
+    <div class="grid grid-cols-3 gap-6">
+
+        <div class="bg-white rounded-xl shadow p-4">
+            <h2 class="font-bold mb-3">조직</h2>
+            <ul id="org-tree"
+                class="space-y-2 max-h-[70vh] overflow-y-auto">
+                </ul>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-4">
+            <h2 class="font-bold mb-3">사용자</h2>
+            <div id="users-area" class="border p-2 space-y-2">
+                조직을 선택하세요
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-4">
+            <h2 class="font-bold mb-3">결재선 (클릭 시 제거)</h2>
+
+            <div class="border p-3 bg-blue-50 rounded mb-3">
+                <h3 class="font-semibold">결재자 (순서 중요)</h3>
+                <ul id="approver-list" class="space-y-2 min-h-[40px]"></ul>
+            </div>
+
+            <div class="border p-3 rounded mb-3">
+                <h3 class="font-semibold">참조자</h3>
+                <ul id="referrer-list" class="space-y-2 min-h-[30px]"></ul>
+            </div>
+
+            <div class="border p-3 rounded">
+                <h3 class="font-semibold">협력자</h3>
+                <ul id="collaborator-list" class="space-y-2 min-h-[30px]"></ul>
+            </div>
+        </div>
+    </div>
+
+    <form th:action="@{/appr/{id}/submit(id=${doc.id})}"
+          method="post"
+          class="mt-6"
+          onsubmit="return prepareSubmit()">
+
+        <input type="hidden" id="finalApprovers" name="finalApprovers">
+        <input type="hidden" name="title" id="form-title">
+        <input type="hidden" name="content" id="form-content">
+
+        <div class="flex justify-end gap-3 mt-4">
+            <a th:href="@{/appr/{id}(id=${doc.id})}"
+               class="px-4 py-2 border rounded">취소</a>
+            <button class="px-6 py-2 bg-blue-600 text-white rounded">
+                상신
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+const orgTree = document.getElementById("org-tree");
+const usersArea = document.getElementById("users-area");
+
+/* ================= 루트 조직 로딩 ================= */
+fetch("/org/units/root")
+    .then(res => {
+        if (!res.ok) throw new Error('Root unit load failed');
+        return res.json();
+    })
+    .then(units => {
+        units.forEach(u => addOrgNode(orgTree, u));
+    })
+    .catch(error => {
+        console.error("조직 정보 로딩 에러:", error);
+        orgTree.innerHTML = '<li>조직 정보를 불러올 수 없습니다.</li>';
+    });
+
+function addOrgNode(parentEl, unit) {
+    const li = document.createElement("li");
+    li.innerHTML = `
+        <div class="org-item text-blue-600 cursor-pointer hover:bg-gray-200 p-1 rounded"
+             data-unit-id="${unit.unitId}">
+            📁 ${unit.unitName}
+        </div>
+        <ul class="ml-4 hidden"></ul>
+    `;
+    parentEl.appendChild(li);
+
+    li.querySelector(".org-item")
+        .addEventListener("click", (e) => {
+            // 다른 활성화된 조직 아이템의 스타일 초기화
+            document.querySelectorAll('.org-item.bg-gray-300').forEach(el => el.classList.remove('bg-gray-300'));
+            e.currentTarget.classList.add('bg-gray-300'); // 현재 아이템 활성화 스타일
+            toggleUnit(li, unit.unitId)
+        });
+}
+
+function toggleUnit(li, unitId) {
+    loadUsers(unitId); // 조직 클릭 시 항상 사용자 목록 로드
+
+    const childUl = li.querySelector("ul");
+    if (childUl.dataset.loaded) {
+        childUl.classList.toggle("hidden");
+        return;
+    }
+
+    fetch(`/org/units/${unitId}/children`)
+        .then(res => {
+            if (!res.ok) throw new Error('Child unit load failed');
+            return res.json();
+        })
+        .then(children => {
+            children.forEach(c => addOrgNode(childUl, c));
+            childUl.dataset.loaded = "true";
+            childUl.classList.remove("hidden");
+        })
+        .catch(error => console.error("하위 조직 로딩 에러:", error));
+}
+
+/* ================= 사용자 ================= */
+function loadUsers(unitId) {
+    usersArea.innerHTML = "사용자 로딩 중...";
+    fetch(`/org/units/${unitId}/users`)
+        .then(res => {
+            if (!res.ok) throw new Error('User load failed');
+            return res.json();
+        })
+        .then(users => {
+            usersArea.innerHTML = "";
+            if (users.length === 0) {
+                usersArea.innerHTML = "해당 조직에 사용자가 없습니다.";
+                return;
+            }
+            users.forEach(u => {
+                const div = document.createElement("div");
+                div.className = "flex justify-between border p-2 rounded items-center bg-gray-50 hover:bg-gray-100";
+                // 사용자 ID를 데이터 속성으로 추가하여 중복 확인에 사용
+                div.dataset.userId = u.userId;
+                div.innerHTML = `
+                    <span>${u.userName} (${u.jobTitle || ""})</span>
+                    <div class="space-x-2 text-sm">
+                        <button type="button" class="text-blue-600 hover:text-blue-800" onclick="addLine('${u.userId}','${u.userName}','APPROVER')">결재</button>
+                        <button type="button" class="text-green-600 hover:text-green-800" onclick="addLine('${u.userId}','${u.userName}','REFERRER')">참조</button>
+                        <button type="button" class="text-purple-600 hover:text-purple-800" onclick="addLine('${u.userId}','${u.userName}','COLLABORATOR')">협력</button>
+                    </div>
+                `;
+                usersArea.appendChild(div);
+            });
+        })
+        .catch(error => {
+            console.error("사용자 로딩 에러:", error);
+            usersArea.innerHTML = '사용자 정보를 불러올 수 없습니다.';
+        });
+}
+
+/* ================= 결재선 관리 ================= */
+function addLine(id, name, type) {
+    const map = {
+        APPROVER: "approver-list",
+        REFERRER: "referrer-list",
+        COLLABORATOR: "collaborator-list"
+    };
+    const ul = document.getElementById(map[type]);
+
+    // 중복 추가 방지
+    if (document.querySelector(`li[data-id='${id}']`)) {
+        alert("이미 결재선에 추가된 사용자입니다.");
+        return;
+    }
+
+    const li = document.createElement("li");
+    li.dataset.id = id;
+    li.dataset.type = type;
+    li.className = "border rounded p-2 flex justify-between items-center line-item";
+    li.innerHTML = `
+        <span>${name} (${type === 'APPROVER' ? '결재' : type === 'REFERRER' ? '참조' : '협력'})</span>
+    `;
+    
+    // **클릭 시 제거 이벤트 추가**
+    li.addEventListener('click', () => removeLine(li));
+
+    ul.appendChild(li);
+
+    updateFinal(); // 결재선이 변경될 때마다 최종 데이터 업데이트
+}
+
+function removeLine(liElement) {
+    if (confirm(`${liElement.textContent.trim()} 님을 결재선에서 제외하시겠습니까?`)) {
+        liElement.remove();
+        updateFinal(); // 제거 후 최종 데이터 업데이트 및 순번 재정렬
+    }
+}
+
+
+function updateFinal() {
+    const data = [];
+    
+    // 1. 결재자 (APPROVER) - 순번(order) 부여
+    document.querySelectorAll("#approver-list li").forEach((li, i) => {
+        data.push({userId: li.dataset.id, type: "APPROVER", order: i + 1});
+    });
+
+    // 2. 참조자 (REFERRER) - 순번 없음
+    document.querySelectorAll("#referrer-list li").forEach(li => {
+        data.push({userId: li.dataset.id, type: "REFERRER"});
+    });
+    
+    // 3. 협력자 (COLLABORATOR) - 순번 없음
+    document.querySelectorAll("#collaborator-list li").forEach(li => {
+        data.push({userId: li.dataset.id, type: "COLLABORATOR"});
+    });
+
+    document.getElementById("finalApprovers").value = JSON.stringify(data);
+    
+    // 결재선이 비어 있는지 확인
+    if (data.filter(item => item.type === 'APPROVER').length === 0) {
+        // 필수 결재자 체크 로직 추가 가능 (경고 등)
+    }
+}
+
+/* ================= 상신 전 최종 데이터 동기화 ================= */
+function prepareSubmit() {
+    // 1. 문서 내용 동기화
+    document.getElementById("form-title").value = document.getElementById("doc-title").value;
+    document.getElementById("form-content").value = document.getElementById("doc-content").value;
+    
+    // 2. 최종 결재선 데이터 업데이트 (혹시라도 누락되었을 경우를 대비하여 다시 호출)
+    updateFinal();
+    
+    const finalData = JSON.parse(document.getElementById("finalApprovers").value);
+
+    // 3. 필수 결재선 검증
+    if (finalData.filter(item => item.type === 'APPROVER').length === 0) {
+        alert("결재자 목록은 비워둘 수 없습니다. 결재자를 추가해 주세요.");
+        return false; // 상신 중단
+    }
+
+    return true; // 상신 진행
+}
+</script>
+
+</body>
+</html>

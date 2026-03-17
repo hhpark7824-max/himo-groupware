@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<body>
+
+<div th:fragment="content">
+
+<style>
+.sign-box {
+    border: 1px solid #ccc;
+    width: 100%;
+    height: 220px;
+    margin: 0 auto;
+    position: relative;
+    touch-action: none;
+}
+
+#signPad {
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    display: block;
+    touch-action: none;
+}
+
+.notice-box {
+    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+
+.notice-title {
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.notice-ol {
+    margin: 0;
+    padding-left: 22px;
+}
+
+.notice-ol > li {
+    margin: 10px 0;
+    line-height: 1.6;
+    word-break: keep-all;
+}
+
+.proof-box {
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+
+@media (min-width: 768px) {
+    .row.align-items-end.my-4 {
+        flex-wrap: nowrap;
+    }
+
+    .row.align-items-end.my-4 > .col-7 {
+        flex: 0 0 70%;
+        max-width: 70%;
+    }
+
+    .row.align-items-end.my-4 > .col-5 {
+        flex: 0 0 30%;
+        max-width: 30%;
+    }
+}
+
+@media (max-width: 767px) {
+    .row.align-items-end.my-4 > div {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+</style>
+
+<div class="container" style="max-width:1000px">
+
+    <div class="text-center my-4">
+        <div class="border rounded-pill py-2 bg-light fw-bold fs-5"
+             th:text="${title}">
+            오더 인수 확인서
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <div class="fw-bold mb-2">○ 인적사항</div>
+
+        <table class="table table-bordered align-middle">
+            <tr>
+                <th style="width:100px" class="table-light text-center">성명</th>
+                <td style="width:160px" th:text="${order.mbsName}">홍길동</td>
+
+                <th style="width:120px" class="table-light text-center">전화번호</th>
+                <td style="width:240px" th:text="${order.hpNo}">010-0000-0000</td>
+
+                <th style="width:120px" class="table-light text-center">확인자</th>
+                <td style="width:180px">
+                    <select class="form-select form-select-sm w-100" id="confirmUser">
+                        <option value="">-- 선택 --</option>
+                        <option th:each="u : ${confirmUsers}"
+                                th:value="${u.userName}"
+                                th:text="${u.userName}"
+                                th:selected="${u.userName == defaultConfirmUser}">
+                        </option>
+                    </select>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="mb-3">
+        <div class="fw-bold mb-2">○ 인수증 종류</div>
+        <div class="d-flex gap-2 align-items-center">
+            <select class="form-select" id="receiptType" style="max-width: 360px;">
+                <option value="">-- 선택 --</option>
+                <option value="PRE_FITTING"
+                        th:selected="${receiptType == 'PRE_FITTING'}">피팅전인수증</option>
+                <option value="NO_FITTING"
+                        th:selected="${receiptType == 'NO_FITTING'}">미피팅인수증</option>
+                <option value="STORAGE"
+                        th:selected="${receiptType == 'STORAGE'}">보관제품인수증</option>
+                <option value="FITTING"
+                        th:selected="${receiptType == 'FITTING'}">피팅인수증</option>
+            </select>
+
+            <span class="text-muted small">
+                선택한 종류가 출력물(PDF)에도 반영됩니다.
+            </span>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <div class="fw-bold mb-2">○ 제품내역</div>
+
+        <table class="table table-bordered text-center align-middle">
+            <thead>
+            <tr class="table-light">
+                <th style="width:60px">NO</th>
+                <th style="width:150px">오더일</th>
+                <th style="width:240px">오더번호</th>
+                <th>모델</th>
+                <th style="width:150px">가격(단위:원)</th>
+                <th style="width:150px">비고</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>1</td>
+                <td th:text="${order.oderDt}">2026.01.27</td>
+                <td th:text="${order.oderNo}">C000000000000</td>
+                <td th:text="${order.model}">MODEL</td>
+                <td th:text="${order.saleAmount != null ? #numbers.formatInteger(order.saleAmount, 0, 'COMMA') : ''}"></td>
+                <td></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="text-center my-5">
+        <p class="fs-6" id="consentText" th:text="${consentText}">
+            위 표기된 목적물의 제품을 인수함으로써 제품 일체의 권리를 인수자가 이전 받았음을 확인합니다.
+        </p>
+    </div>
+
+    <div class="my-4 notice-box">
+        <div class="notice-title">※ 고객 확인 사항</div>
+
+        <ol class="notice-ol" th:if="${noticeLines != null and !#lists.isEmpty(noticeLines)}">
+            <li th:each="line : ${noticeLines}"
+                th:text="${line}">확인 사항</li>
+        </ol>
+
+        <ol class="notice-ol" th:unless="${noticeLines != null and !#lists.isEmpty(noticeLines)}">
+            <li>
+                1. 피팅한 제품은 고객이 인수해 감을 원칙으로 합니다.
+                <br>피팅한 제품에 대하여 고객이 인수해 가지 않고 폐사 지점에서 보관을 인수하게 될 경우
+                <br>그 보관 기간은 1년입니다.
+                <br>단, 상호 협의 하에 최대 1년까지 연장이 가능하나,
+                <br>그 이후 특별한 사유 없이 고객이 미인수시는 하이모 규정에 의거 폐기합니다.
+            </li>
+            <li>
+                2. 품질 보증 기간은 고객의 제품 인수일로부터 6개월로 합니다.
+                <br>단, 아래 각 항의 경우에는 하이모가 품질 보증에 대하여 책임지지 않습니다.
+                <br>① 고객의 부주의(하이모 지점에서 관리 요령을 안내받고 그에 따라 관리해야 하는데, 그렇지 않은 경우 포함)로 인한 제품 손상
+                <br>② 하이모가 아닌 고객 또는 제 3자에 의한 임의 개조, 수선, 관리 등에 따른 제품의 손상이나 변형
+            </li>
+            <li>
+                기타 사항은 관련 법률 및 소비자 분쟁 해결 기준에 의합니다.
+            </li>
+        </ol>
+    </div>
+
+    <div class="my-3 proof-box">
+        <div class="fw-semibold">
+            제품의 인도 인수 사실을 증명하기 위하여 이 확인서 2부를 작성, 서명 또는 날인한 후 각 1부씩 보관합니다.
+        </div>
+    </div>
+
+    <div class="row align-items-end my-4">
+        <div class="col-7">
+            <div class="sign-box">
+                <canvas id="signPad"></canvas>
+            </div>
+
+            <div class="mt-3 d-flex justify-content-end">
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        onclick="clearPad()">
+                    지우기
+                </button>
+            </div>
+        </div>
+
+        <div class="col-5 d-flex flex-column align-items-end justify-content-end">
+            <div class="fs-6 mb-2"
+                 th:text="${#temporals.format(today, 'yyyy년 MM월 dd일')}">
+                2026년 01월 27일
+            </div>
+
+            <div class="mb-3">( 인 )</div>
+
+            <button class="btn btn-primary px-4"
+                    type="button"
+                    onclick="submitSign()">
+                등록
+            </button>
+        </div>
+    </div>
+
+    <input type="hidden" id="signType" th:value="${signType}">
+    <input type="hidden" id="oderNo"  th:value="${order.oderNo}">
+    <input type="hidden" id="mbsNo"   th:value="${order.mbsNo}">
+
+</div>
+
+<script>
+let canvas, ctx;
+let isDrawing = false;
+let hasSigned = false;
+
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+
+    const tempImage = (canvas.width > 0 && canvas.height > 0)
+        ? canvas.toDataURL()
+        : null;
+
+    canvas.width  = Math.max(1, Math.floor(rect.width  * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+
+    ctx.lineWidth = 2;
+    ctx.lineCap   = 'round';
+    ctx.lineJoin  = 'round';
+    ctx.strokeStyle = '#000';
+
+    if (tempImage) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = tempImage;
+    }
+}
+
+function getPosFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function pointerDown(e) {
+    e.preventDefault();
+    isDrawing = true;
+    hasSigned = true;
+
+    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+
+    const p = getPosFromEvent(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+}
+
+function pointerMove(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+
+    const p = getPosFromEvent(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+}
+
+function pointerUp(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+
+    isDrawing = false;
+    if (canvas.releasePointerCapture) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch(_) {}
+    }
+}
+
+window.addEventListener('load', () => {
+    canvas = document.getElementById('signPad');
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    canvas.style.touchAction = 'none';
+
+    canvas.addEventListener('pointerdown', pointerDown, { passive: false });
+    canvas.addEventListener('pointermove', pointerMove, { passive: false });
+    canvas.addEventListener('pointerup', pointerUp, { passive: false });
+    canvas.addEventListener('pointercancel', pointerUp, { passive: false });
+    canvas.addEventListener('pointerleave', pointerUp, { passive: false });
+});
+
+function clearPad() {
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    hasSigned = false;
+}
+
+async function downloadPdf(signType, oderNo, receiptType) {
+    const url =
+        `/sign/pdf/download?signType=${encodeURIComponent(signType)}&oderNo=${encodeURIComponent(oderNo)}&receiptType=${encodeURIComponent(receiptType)}`;
+
+    const res = await fetch(url, { method: 'GET' });
+    if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || 'PDF 다운로드 실패');
+    }
+
+    const blob = await res.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = `${oderNo}_${signType}_${receiptType}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    window.URL.revokeObjectURL(blobUrl);
+}
+
+async function submitSign() {
+
+    const confirmUser = document.getElementById('confirmUser').value;
+    if (!confirmUser) {
+        alert('확인자를 선택하세요.');
+        return;
+    }
+
+    const receiptType = document.getElementById('receiptType').value;
+    if (!receiptType) {
+        alert('인수증 종류를 선택하세요.');
+        return;
+    }
+
+    if (!hasSigned) {
+        alert('서명이 필요합니다.');
+        return;
+    }
+
+    const signType = document.getElementById('signType').value;
+    const oderNo   = document.getElementById('oderNo').value;
+
+    const dataUrl = canvas.toDataURL('image/png');
+
+    try {
+        const res = await fetch('/sign/save', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                signType: signType,
+                receiptType: receiptType,
+                mbsNo: document.getElementById('mbsNo').value,
+                oderNo: oderNo,
+                consentText: document.getElementById('consentText').innerText,
+                signatureDataUrl: dataUrl,
+                confirmUser: confirmUser
+            })
+        });
+
+        if (!res.ok) {
+            const txt = await res.text();
+            alert('저장 실패: ' + txt);
+            return;
+        }
+
+        alert('저장되었습니다. PDF 다운로드를 시작합니다.');
+
+        await downloadPdf(signType, oderNo, receiptType);
+
+        location.href = '/sign/receive';
+
+    } catch (e) {
+        alert('저장/다운로드 중 오류: ' + e);
+    }
+}
+</script>
+
+</div>
+</body>
+</html>

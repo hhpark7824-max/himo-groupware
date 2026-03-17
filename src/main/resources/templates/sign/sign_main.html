@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+<body>
+
+<div th:fragment="content">
+<div class="container py-5">
+
+<h2 class="mb-4" th:text="${title}">오더 싸인</h2>
+
+<!-- ================= 고객 검색 ================= 
+    지점 사람들은 자기 지점의 것만 조회 가능
+    영업 본부 사람들은 모든 지점을 조회 가능
+    =============================================
+-->
+<form method="get"
+      th:action="${signType == 'RECEIVE'} ? @{/sign/receive} : @{/sign/discard}"
+      class="row g-2 mb-4">
+    <div class="col-md-4">
+        <input class="form-control"
+            name="keyword"
+            th:value="${keyword}"
+            th:placeholder="${session.userLevel == '9'}
+                            ? '사업장 또는 고객명 또는 고객번호'
+                            : '고객명 또는 고객번호'">
+    </div>
+
+    
+    <div class="col-auto">
+        <button class="btn btn-primary">검색</button>
+    </div>
+</form>
+
+
+<!-- ================= 고객 검색 결과 ================= -->
+<div class="card mb-4"
+     th:if="${customers != null and !#lists.isEmpty(customers)}">
+
+<div class="card-header">고객 검색 결과</div>
+
+<table class="table table-hover mb-0">
+<thead>
+<tr>
+    <th>사업장코드</th>
+    <th>사업장이름</th>
+    <th>고객번호</th>
+    <th>고객명</th>
+    <th>휴대폰</th>
+    <th></th>
+</tr>
+</thead>
+<tbody>
+<tr th:each="c : ${customers}">
+    <td th:text="${c.saupjang}"></td>
+    <td th:text="${c.saupjangName}"></td>
+    <td th:text="${c.mbsNo}"></td>
+    <td th:text="${c.mbsName}"></td>
+    <td th:text="${c.hpNo}"></td>
+    <td>
+        <a class="btn btn-outline-success btn-sm"
+           th:href="${signType == 'RECEIVE'} ?
+                    @{/sign/receive(keyword=${keyword}, mbsNo=${c.mbsNo})} :
+                    @{/sign/discard(keyword=${keyword}, mbsNo=${c.mbsNo})}">
+            선택
+        </a>
+    </td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- ================= 오더 리스트 ================= -->
+<div class="card mb-4"
+     th:if="${orders != null and !#lists.isEmpty(orders)}">
+
+<div class="card-header">
+오더 목록 (고객번호: <b th:text="${mbsNo}"></b>)
+</div>
+
+<table class="table table-hover mb-0">
+<thead>
+<tr>
+    <th>오더번호</th>
+    <th>모델</th>
+    <th>오더일자</th>
+    <th>상태</th>
+    <th></th>
+</tr>
+</thead>
+<tbody>
+<tr th:each="o : ${orders}">
+    <td th:text="${o.oderNo}"></td>
+    <td th:text="${o.model}"></td>
+    <td th:text="${o.oderDt}"></td>
+    <td th:text="${o.oderStatus}"></td>
+    <td>
+        <a class="btn btn-primary btn-sm"
+           th:if="${o.signedYn == 'N'}"
+           th:href="${signType == 'RECEIVE'} ?
+                    @{/sign/receive/form(oderNo=${o.oderNo})} :
+                    @{/sign/discard/form(oderNo=${o.oderNo})}">
+            싸인 받기
+        </a>
+
+        <span class="badge bg-success"
+              th:if="${o.signedYn == 'Y'}">
+            싸인 완료
+        </span>
+    </td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</div>
+
+<!-- ================= 서명 모달 (현재는 사용 안 함: 폼 페이지로 이동) ================= -->
+<!-- 필요하면 유지하되 confirmUser까지 넣어야 /sign/save 성공함 -->
+<div class="modal fade" id="signModal" tabindex="-1">
+<div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal-content">
+
+<div class="modal-header">
+<h5 class="modal-title">서명</h5>
+<button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+
+<input type="hidden" id="signType" th:value="${signType}">
+<input type="hidden" id="mbsNo" th:value="${mbsNo}">
+<input type="hidden" id="modalOderNo">
+
+<textarea class="form-control mb-3"
+          id="consentText"
+          rows="3"
+          readonly
+          th:text="${consentText}"></textarea>
+
+<!-- ★ 추가: 확인자 -->
+<div class="mb-3">
+    <label class="form-label fw-bold">확인자</label>
+    <select class="form-select" id="confirmUser">
+        <option value="">-- 선택 --</option>
+        <option th:each="u : ${confirmUsers}"
+                th:value="${u.userId}"
+                th:text="${u.userName}"
+                th:selected="${u.userId == defaultConfirmUser}">
+        </option>
+    </select>
+</div>
+
+<!-- ❗ width / height 제거 -->
+<canvas id="signPad"
+        style="width:100%; height:220px; border:1px solid #ccc;"></canvas>
+
+<button class="btn btn-sm btn-outline-secondary mt-2"
+        onclick="clearPad()">지우기</button>
+</div>
+
+<div class="modal-footer">
+<button class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+<button class="btn btn-primary" onclick="submitSign()">확인</button>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+let canvas, ctx;
+let drawing = false;
+
+/* =========================
+   canvas 해상도 동기화 (핵심)
+========================= */
+function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width  = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#000';
+}
+
+/* =========================
+   좌표 계산 (정확)
+========================= */
+function getPos(e){
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+    };
+}
+
+/* =========================
+   이벤트 바인딩
+========================= */
+document.getElementById('signModal')
+.addEventListener('shown.bs.modal', e => {
+
+    document.getElementById('modalOderNo').value =
+        e.relatedTarget.dataset.oderno;
+
+    canvas = document.getElementById('signPad');
+    ctx = canvas.getContext('2d');
+
+    resizeCanvas();
+
+    canvas.onmousedown = e => {
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+    };
+
+    canvas.onmousemove = e => {
+        if(!drawing) return;
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+    };
+
+    canvas.onmouseup = () => drawing = false;
+    canvas.onmouseleave = () => drawing = false;
+});
+
+/* =========================
+   지우기
+========================= */
+function clearPad(){
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+/* =========================
+   제출
+========================= */
+function submitSign(){
+
+    const confirmUser = document.getElementById('confirmUser').value;
+    if (!confirmUser) {
+        alert('확인자를 선택하세요.');
+        return;
+    }
+
+    const dataUrl = canvas.toDataURL('image/png');
+    if(dataUrl.length < 2000){
+        alert('서명 필요');
+        return;
+    }
+
+    fetch('/sign/save',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+            signType: document.getElementById('signType').value,
+            mbsNo: document.getElementById('mbsNo').value,
+            oderNo: document.getElementById('modalOderNo').value,
+            consentText: document.getElementById('consentText').value,
+            signatureDataUrl: dataUrl,
+            confirmUser: confirmUser
+        })
+    }).then(async (res)=>{
+        if(!res.ok){
+            const t = await res.text();
+            alert('저장 실패: ' + t);
+            return;
+        }
+        location.reload();
+    }).catch(e=>{
+        alert('저장 오류: ' + e);
+    });
+}
+</script>
+
+</div>
+</body>
+</html>

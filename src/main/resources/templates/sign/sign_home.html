@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<div th:fragment="content">
+
+    <div class="container-fluid">
+        <div class="mb-4">
+            <h2 class="fw-bold">고객서명확인</h2>
+            <p class="text-muted mb-0">원하는 자료 카테고리를 선택하세요.</p>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/sign/receive}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-primary-subtle text-primary mb-3">
+                                <i class="bi bi-window"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">오더인수확인</h5>
+                            <p class="text-muted mb-0">오더인수확인</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-4">
+                <a th:href="@{/sign/discard}" class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm downloader-card">
+                        <div class="card-body p-4">
+                            <div class="icon-wrap bg-success-subtle text-success mb-3">
+                                <i class="bi bi-journal-text"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark">오더폐기확인</h5>
+                            <p class="text-muted mb-0">오더폐기확인</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <style>
+        .downloader-card {
+            border-radius: 18px;
+            transition: all .2s ease;
+        }
+
+        .downloader-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+        }
+
+        .icon-wrap {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+    </style>
+
+</div>
+</html>

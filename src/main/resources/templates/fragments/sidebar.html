@@ -1,0 +1,204 @@
+<div th:fragment="sidebar" class="sidebar sidebar-skin">
+
+<style>
+/* ===== Sidebar Skin ===== */
+.sidebar-skin {
+    background: #2d3436;
+    color: #dfe6e9;
+    padding: 20px 15px;
+}
+
+.sidebar-skin a {
+    display: flex;
+    align-items: center;
+    padding: 9px 8px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    text-decoration: none;
+    color: #dfe6e9;
+    margin-bottom: 4px;
+    cursor: pointer;
+}
+
+.sidebar-skin a:hover {
+    background-color: #00b894;
+    color: #fff;
+}
+
+.sidebar-skin a.active {
+    background-color: #0984e3;
+    color: #fff;
+    font-weight: 600;
+}
+
+.sidebar-skin h4 {
+    color: #81ecec;
+    font-size: 1.1rem;
+}
+
+.sidebar-skin h6 {
+    color: #81ecec;
+    margin-top: 20px;
+    font-size: 0.9rem;
+}
+
+/* ===== Tree ===== */
+.tree {
+    display: none;
+    margin-left: 18px;
+}
+
+.tree-toggle {
+    user-select: none;
+}
+
+.toggle-icon {
+    margin-left: auto;
+    transition: transform .2s;
+}
+
+.tree-toggle.open .toggle-icon {
+    transform: rotate(90deg);
+}
+</style>
+
+<h4>📂 메뉴</h4>
+<hr class="text-secondary">
+
+<!-- ================= 관리자 ================= -->
+<div th:if="${session.role == 'ROLE_ADMIN'}">
+    <h6>관리자</h6>
+    <a href="/admin/home">
+        <i class="bi bi-person-fill-gear me-2"></i> 대시보드
+    </a>
+    <hr class="text-secondary">
+
+<a href="/appr/home">
+    <i class="bi bi-file-earmark-check-fill me-2"></i> 전자결재 홈
+</a>
+</div>
+
+<!-- ================= 공통 ================= -->
+
+<hr class="text-secondary">
+
+<a href="/board/list">
+    <i class="bi bi-house-door-fill me-2"></i> 게시판 목록
+</a>
+
+<hr class="text-secondary">
+
+<!-- ================= 다운로드 ================= -->
+<a th:href="@{/downloader}">
+    <i class="bi bi-folder-fill me-2"></i>다운로드
+</a>
+
+<!-- ================= 관리자 전용 (개발 중) ================= -->
+    <hr class="text-secondary">
+    <!--
+    <a th:href="@{/board/crm}">
+        <i class="bi bi-person-lines-fill me-2"></i> Hi-MO CRM
+    </a>
+
+    <a th:href="@{/board/sms}">
+        <i class="bi bi-person-lines-fill me-2"></i> Hi-MO SMS
+    </a>
+    -->
+    <hr class="text-secondary">
+    <!--
+    <div th:if="${session.role == 'ROLE_ADMIN'}">
+        <a th:href="@{/sign/receive}">
+            <i class="bi bi-pencil-square me-2"></i> 오더 인수 싸인
+        </a>
+    </div>
+    -->
+
+    <a th:href="@{/sign/customer}">
+        <i class="bi bi-pencil-square me-2>"></i>고객 서명 확인 
+    </a>
+<!--
+    <a th:href="@{/sign/receive}">
+            <i class="bi bi-pencil-square me-2"></i> 오더 인수 싸인
+    </a>
+    <a th:href="@{/sign/discard}">
+        <i class="bi bi-trash-fill me-2"></i> 오더 폐기 싸인
+    </a>
+-->
+    <a th:href="@{/sign/list}">
+        <i class="bi bi-card-checklist me-2"></i> 고객 서명 내역 조회 
+    </a>
+
+    <hr class="text-secondary">
+
+    <!-- 계약서 출력 (일반 + 관리자 공용 진입점) -->
+    <div th:if="${session.role == 'ROLE_ADMIN'}">
+        <a th:href="@{/contract}">
+            <i class="bi bi-pencil-square me-2"></i> 계약서 출력
+        </a>
+    </div>
+
+    <!-- 관리자 전용: 계약서 관리 -->
+    <div th:if="${session.role == 'ROLE_ADMIN'}">
+        <a th:href="@{/contract/list}">
+            <i class="bi bi-file-earmark-text me-2"></i> 계약서 관리
+        </a>
+    </div>
+
+
+<hr class="text-secondary">
+
+<a href="/user/profile">
+    <i class="bi bi-person-lines-fill me-2"></i> 내 정보 수정
+</a>
+
+<a href="/user/logout" class="text-danger">
+    <i class="bi bi-box-arrow-right me-2"></i> 로그아웃
+</a>
+
+<script>
+/* ================= Tree Toggle ================= */
+document.querySelectorAll('.tree-toggle').forEach(toggle => {
+    toggle.addEventListener('click', function () {
+        this.classList.toggle('open');
+        const tree = this.nextElementSibling;
+        if (!tree) return;
+        tree.style.display = tree.style.display === 'block' ? 'none' : 'block';
+    });
+});
+
+/* ================= Active + Parent Open ================= */
+document.addEventListener('DOMContentLoaded', function () {
+    const currentPath = location.pathname;
+
+    document.querySelectorAll('.sidebar a[href]').forEach(a => {
+        const href = a.getAttribute('href');
+        if (href && href !== '/' && currentPath.startsWith(href)) {
+            a.classList.add('active');
+        }
+    });
+
+    const meta = document.getElementById('page-meta');
+    if (meta && meta.dataset.boardId) {
+        const link = document.querySelector(
+            `.sidebar a[href="/board/${meta.dataset.boardId}"]`
+        );
+        if (link) link.classList.add('active');
+    }
+
+    document.querySelectorAll('.sidebar a.active').forEach(active => {
+        let el = active.parentElement;
+        while (el && !el.classList.contains('sidebar')) {
+            if (el.classList.contains('tree')) {
+                el.style.display = 'block';
+                const toggle = el.previousElementSibling;
+                if (toggle && toggle.classList.contains('tree-toggle')) {
+                    toggle.classList.add('open');
+                }
+            }
+            el = el.parentElement;
+        }
+    });
+});
+</script>
+
+</div>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>게시판 생성</title>
+
+    <style>
+        .page-wrap { max-width: 900px; }
+        .page-title { font-weight: 800; letter-spacing: -0.02em; }
+        .card-elev { border: 0; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+        .form-hint { font-size: .85rem; color: #6c757d; }
+        .section-label { font-weight: 700; color: #343a40; }
+    </style>
+</head>
+
+<body>
+<div th:fragment="content">
+    <div class="container py-4 page-wrap">
+
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-plus-circle-fill fs-4 text-success"></i>
+                    <h1 class="m-0 page-title">게시판 생성</h1>
+                </div>
+                <div class="text-muted mt-1">새 게시판을 생성합니다.</div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a th:href="@{/admin/boards}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> 목록
+                </a>
+            </div>
+        </div>
+
+        <div class="card card-elev">
+            <div class="card-body p-3 p-md-4">
+
+                <form th:action="@{/admin/board/create}" th:object="${board}" method="post">
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-8">
+                            <label class="form-label section-label">게시판 이름 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" th:field="*{boardName}" required maxlength="50"
+                                   placeholder="예: 공지사항, 자유게시판">
+                            <div class="form-hint mt-1">최대 50자</div>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label section-label">사용 여부</label>
+                            <select class="form-select" th:field="*{useYn}">
+                                <option value="Y">사용</option>
+                                <option value="N">중지</option>
+                            </select>
+                            <div class="form-hint mt-1">기본값: 사용</div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label section-label">설명</label>
+                            <textarea class="form-control" th:field="*{boardDesc}" rows="4" maxlength="200"
+                                      placeholder="게시판의 목적이나 운영 규칙을 간단히 적어주세요."></textarea>
+                            <div class="form-hint mt-1">최대 200자</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-2">
+                        <a th:href="@{/admin/boards}" class="btn btn-outline-secondary">
+                            취소
+                        </a>
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="bi bi-check-circle-fill me-1"></i> 저장
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

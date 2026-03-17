@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>게시판 등록/수정</title>
+
+    <style>
+        .container-custom {
+            max-width: 550px;
+            margin-top: 4rem;
+        }
+        .card-header-admin {
+            background-color: #4a69bd;
+            color: white;
+            font-size: 1.4rem;
+            font-weight: bold;
+            padding: 1rem;
+            text-align: center;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+        .form-label {
+            font-weight: bold;
+            color: #343a40;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+
+<body>
+
+<div th:fragment="content">
+
+    <div class="container container-custom">
+
+        <div class="card shadow">
+
+            <!-- 제목: 등록 / 수정 동적 변경 -->
+            <div class="card-header-admin">
+                <i class="bi bi-list-columns-reverse me-2"></i>
+                <span th:text="${board.boardId == null ? '게시판 등록' : '게시판 수정'}"></span>
+            </div>
+
+            <div class="card-body p-4">
+
+                <!-- form action: create / edit 자동 분기 -->
+                <form th:action="@{${board.boardId} == null ? '/admin/boards/create' : '/admin/boards/edit'}"
+                      method="post">
+
+                    <input type="hidden" name="boardId" th:value="${board.boardId}">
+
+                    <div class="mb-3">
+                        <label class="form-label">게시판 이름 <span class="text-danger">*</span></label>
+                        <input type="text"
+                               name="boardName"
+                               class="form-control"
+                               th:value="${board.boardName}"
+                               placeholder="예: 공지사항, 자유게시판"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">게시판 설명</label>
+                        <textarea name="boardDesc"
+                                  rows="3"
+                                  class="form-control"
+                                  placeholder="게시판의 목적을 입력하세요."
+                                  th:text="${board.boardDesc}"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">사용 여부</label>
+                        <select name="useYn" class="form-select">
+                            <option value="Y" th:selected="${board.useYn == 'Y'}">사용</option>
+                            <option value="N" th:selected="${board.useYn == 'N'}">중지</option>
+                        </select>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-success btn-lg me-md-2 shadow-sm">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span th:text="${board.boardId == null ? '등록하기' : '수정 저장'}"></span>
+                        </button>
+
+                        <a href="/admin/boards" class="btn btn-outline-secondary btn-lg">
+                            <i class="bi bi-x-circle"></i> 목록으로
+                        </a>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

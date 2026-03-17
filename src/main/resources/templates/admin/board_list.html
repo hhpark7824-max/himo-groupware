@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>게시판 관리</title>
+
+    <style>
+        .page-wrap { max-width: 1100px; }
+        .page-title { font-weight: 800; letter-spacing: -0.02em; }
+        .card-elev { border: 0; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+        .table thead th {
+            background: #f8f9fb;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: 700;
+            color: #343a40;
+        }
+        .table tbody tr:hover { background: #fcfcff; }
+        .badge-soft {
+            font-weight: 700;
+            padding: .45rem .6rem;
+            border-radius: 999px;
+        }
+        .badge-soft-primary { background: rgba(13,110,253,.12); color: #0d6efd; }
+        .badge-soft-secondary { background: rgba(108,117,125,.14); color: #6c757d; }
+        .btn-icon {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+        .desc-clamp {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+<div th:fragment="content">
+    <div class="container py-4 page-wrap">
+
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-list-columns-reverse fs-4 text-primary"></i>
+                    <h1 class="m-0 page-title">게시판 관리</h1>
+                </div>
+                <div class="text-muted mt-1">
+                    운영 중인 게시판을 확인하고 생성/수정/삭제할 수 있습니다.
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a th:href="@{/admin/board/create}" class="btn btn-success px-3">
+                    <i class="bi bi-plus-circle-fill me-1"></i> 게시판 추가
+                </a>
+            </div>
+        </div>
+
+        <!-- Card -->
+        <div class="card card-elev">
+            <div class="card-body p-3 p-md-4">
+
+                <!-- Toolbar (검색 + 필터 + size) -->
+                <form th:action="@{/admin/boards}" method="get"
+                      class="d-flex flex-column flex-md-row gap-2 align-items-md-center justify-content-between mb-3">
+
+                    <div class="d-flex gap-2 flex-wrap">
+                        <div class="input-group" style="max-width: 420px;">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" name="q"
+                                   th:value="${q}" placeholder="게시판 이름/설명 검색">
+                        </div>
+
+                        <select class="form-select" name="useYn" style="width: 160px;">
+                            <option value="ALL" th:selected="${useYn == 'ALL'}">전체</option>
+                            <option value="Y" th:selected="${useYn == 'Y'}">사용</option>
+                            <option value="N" th:selected="${useYn == 'N'}">중지</option>
+                        </select>
+
+                        <select class="form-select" name="size" style="width: 140px;">
+                            <option value="10" th:selected="${size == 10}">10개</option>
+                            <option value="20" th:selected="${size == 20}">20개</option>
+                            <option value="50" th:selected="${size == 50}">50개</option>
+                        </select>
+
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-funnel me-1"></i> 적용
+                        </button>
+
+                        <a class="btn btn-outline-secondary"
+                           th:href="@{/admin/boards(size=${size})}">
+                            초기화
+                        </a>
+                    </div>
+
+                    <div class="text-muted small">
+                        총 <strong th:text="${boardsPage.totalElements}">0</strong>개
+                        · <span th:text="${boardsPage.number + 1}">1</span>/<span th:text="${boardsPage.totalPages}">1</span> 페이지
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="width: 80px;" class="text-center">ID</th>
+                            <th style="min-width: 220px;">게시판 이름</th>
+                            <th style="min-width: 320px;">설명</th>
+                            <th style="width: 140px;" class="text-center">사용 여부</th>
+                            <th style="width: 90px;" class="text-center">수정</th>
+                            <th style="width: 90px;" class="text-center">삭제</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="board : ${boards}">
+                            <td class="text-center fw-semibold" th:text="${board.boardId}">1</td>
+
+                            <td>
+                                <div class="fw-semibold" th:text="${board.boardName}">게시판명</div>
+                                <div class="text-muted small">/board/<span th:text="${board.boardId}">1</span></div>
+                            </td>
+
+                            <td class="text-muted small">
+                                <div class="desc-clamp" th:text="${board.boardDesc}">설명</div>
+                            </td>
+
+                            <td class="text-center">
+                                <span th:if="${board.useYn == 'Y'}" class="badge badge-soft badge-soft-primary">
+                                    <i class="bi bi-check2-circle me-1"></i> 사용 중
+                                </span>
+                                <span th:unless="${board.useYn == 'Y'}" class="badge badge-soft badge-soft-secondary">
+                                    <i class="bi bi-pause-circle me-1"></i> 사용 중지
+                                </span>
+                            </td>
+
+                            <!-- 수정 -->
+                            <td class="text-center">
+                                <a th:href="@{/admin/board/edit/{id}(id=${board.boardId})}"
+                                   class="btn btn-outline-primary btn-icon"
+                                   title="수정">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+
+                            <!-- 삭제 -->
+                            <td class="text-center">
+                                <form th:action="@{/admin/board/delete/{id}(id=${board.boardId})}"
+                                      method="post" class="m-0"
+                                      onsubmit="return confirm('정말 [' + this.closest('tr').querySelector('td:nth-child(2)').innerText.trim() + '] 게시판을 삭제하시겠습니까?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-icon" title="삭제">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(boards)}">
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <div class="mb-2"><i class="bi bi-inbox fs-2"></i></div>
+                                등록된 게시판이 없습니다.
+                                <div class="mt-3">
+                                    <a th:href="@{/admin/board/create}" class="btn btn-success">
+                                        <i class="bi bi-plus-circle-fill me-1"></i> 첫 게시판 만들기
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${boardsPage.totalPages > 1}" class="mt-4">
+                    <ul class="pagination justify-content-center mb-0">
+
+                        <!-- Prev -->
+                        <li class="page-item" th:classappend="${boardsPage.first} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/admin/boards(page=${boardsPage.number - 1}, size=${size}, q=${q}, useYn=${useYn})}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+
+                        <!-- Page numbers (현재페이지 기준 ±2) -->
+                        <li class="page-item"
+                            th:each="p : ${#numbers.sequence(
+                                        T(java.lang.Math).max(0, boardsPage.number - 2),
+                                        T(java.lang.Math).min(boardsPage.totalPages - 1, boardsPage.number + 2)
+                                     )}"
+                            th:classappend="${p == boardsPage.number} ? 'active'">
+                            <a class="page-link"
+                               th:text="${p + 1}"
+                               th:href="@{/admin/boards(page=${p}, size=${size}, q=${q}, useYn=${useYn})}">
+                            </a>
+                        </li>
+
+                        <!-- Next -->
+                        <li class="page-item" th:classappend="${boardsPage.last} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/admin/boards(page=${boardsPage.number + 1}, size=${size}, q=${q}, useYn=${useYn})}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+
+                    </ul>
+                </nav>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

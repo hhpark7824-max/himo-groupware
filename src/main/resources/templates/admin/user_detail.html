@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>회원 상세 정보</title>
+
+    <style>
+        .container-box {
+            max-width: 650px;
+            margin-top: 3rem;
+        }
+
+        .card-header-admin {
+            background: #343a40;
+            color: white;
+            padding: 1rem;
+            font-size: 1.4rem;
+            font-weight: bold;
+            text-align: center;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+        }
+
+        .btn-width {
+            width: 140px;
+        }
+
+        .checkbox-box {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div th:fragment="content">
+
+    <div class="container container-box">
+
+        <div class="card shadow">
+            
+            <div class="card-header-admin">
+                회원 상세 정보
+            </div>
+
+            <div class="card-body">
+
+                <!-- 회원 정보 수정 -->
+                <form th:action="@{/admin/user/update}" method="post">
+
+                    <div class="mb-3">
+                        <label class="form-label">아이디</label>
+                        <input type="text"
+                               class="form-control"
+                               th:value="${user.userId}"
+                               name="userId"
+                               readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">사업장</label>
+                        <select class="form-select" name="saupjang">
+                            <option th:each="s : ${saupjangList}"
+                                    th:value="${s.saupjang}"
+                                    th:text="${s.saupjang}"
+                                    th:selected="${s.saupjang == user.saupjang}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">권한</label>
+                        <select class="form-select" name="role">
+                            <option value="ROLE_USER"  th:selected="${user.role == 'ROLE_USER'}">ROLE_USER</option>
+                            <option value="ROLE_ADMIN" th:selected="${user.role == 'ROLE_ADMIN'}">ROLE_ADMIN</option>
+                        </select>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-width shadow-sm">
+                            수정
+                        </button>
+                    </div>
+                </form>
+
+                <hr class="my-4">
+
+                <!-- 게시판 권한 설정 -->
+                <h5 class="mb-3">게시판 접근 권한</h5>
+
+                <form th:action="@{/admin/user/boards/update}" method="post">
+
+                    <input type="hidden" name="userId" th:value="${user.userId}">
+
+                    <div class="checkbox-box">
+                        <div th:each="b : ${boards}" class="mb-1">
+                            <label class="d-flex align-items-center">
+                                <input type="checkbox"
+                                       class="form-check-input me-2"
+                                       name="boardIds"
+                                       th:value="${b.boardId}"
+                                       th:checked="${#lists.contains(userBoards.![boardId], b.boardId)}">
+                                <span th:text="${b.boardName}"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <button class="btn btn-success btn-width shadow-sm">
+                            권한 저장
+                        </button>
+                    </div>
+                </form>
+
+                <hr class="my-4">
+
+                <!-- 삭제 및 목록 -->
+                <div class="text-center">
+
+                    <form th:action="@{/admin/user/delete/{id}(id=${user.userId})}"
+                          method="post"
+                          style="display:inline-block;">
+                        
+                        <button type="submit"
+                                class="btn btn-danger btn-width shadow-sm"
+                                onclick="return confirm('정말 삭제하시겠습니까?');">
+                            삭제
+                        </button>
+                    </form>
+
+                    <a href="/admin/users"
+                       class="btn btn-secondary btn-width ms-2 shadow-sm">
+                        목록
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

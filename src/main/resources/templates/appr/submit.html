@@ -1,0 +1,37 @@
+<form th:action="@{/appr/{id}/submit(id=${doc.id})}"
+      method="post" class="space-y-4">
+
+    <div class="space-y-2">
+        <label for="doc-title" class="block font-semibold">제목</label>
+        <input type="text" 
+               id="doc-title" 
+               name="title" 
+               th:value="${doc.title}" 
+               required 
+               class="w-full border p-2 rounded" />
+    </div>
+
+    <div class="space-y-2">
+        <label for="doc-content" class="block font-semibold">내용</label>
+        <textarea id="doc-content" 
+                  name="content" 
+                  th:text="${doc.content}" 
+                  required 
+                  rows="10" 
+                  class="w-full border p-2 rounded"></textarea>
+    </div>
+
+    <h1 class="text-xl font-bold">결재선 선택</h1>
+
+    <div th:each="a : ${approvers}">
+        <label>
+            <input type="checkbox" name="approverIds" th:value="${a}">
+            <span th:text="${a}"></span>
+        </label>
+    </div>
+
+    <div class="flex justify-between mt-6">
+        <a th:href="@{/appr/{id}(id=${doc.id})}" class="btn px-4 py-2 border rounded">취소</a>
+        <button type="submit" class="btn-primary bg-blue-600 text-white px-4 py-2 rounded">상신</button>
+    </div>
+</form>

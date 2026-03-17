@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<body>
+<div th:fragment="content">
+
+<h2>📑 계약서 출력 이력</h2>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>문서번호</th>
+            <th>오더번호</th>
+            <th>출력일시</th>
+            <th>출력자</th>
+            <th>다운로드</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="row : ${list}">
+            <td th:text="${row.dcmtNo}"></td>
+            <td th:text="${row.oderNo}"></td>
+            <td th:text="${row.rgstDt}"></td>
+            <td th:text="${row.rgstUsrId}"></td>
+            <td>
+                <a th:href="@{'/contract/file/' + ${row.oderNo}}" 
+                   class="btn btn-sm btn-primary">
+                   다운로드
+                </a>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+</div>
+</body>
+</html>

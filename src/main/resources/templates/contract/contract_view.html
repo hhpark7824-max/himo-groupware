@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<body>
+<div th:fragment="content">
+
+<style>
+.contract-box {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.box {
+    border: 1px solid #ccc;
+    padding: 15px;
+    margin-top: 15px;
+    background: #fff;
+}
+
+.sign-box {
+    border: 2px solid #333;
+    width: 100%;
+    max-width: 900px;
+    height: 280px;
+    margin-top: 10px;
+}
+
+#signPad {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 6px;
+    text-align: center;
+    font-size: 13px;
+}
+
+th {
+    background: #f3f3f3;
+}
+
+button {
+    margin-top: 10px;
+    margin-right: 5px;
+    padding: 6px 14px;
+}
+</style>
+
+<div class="contract-box">
+
+    <h2>📄 계약서 출력</h2>
+
+    <div>
+        견적서번호:
+        <input type="text" id="poderNo" class="form-control d-inline-block w-50">
+        <button class="btn btn-primary" onclick="loadContract()">조회</button>
+    </div>
+
+    <div id="contractArea" class="box" style="display:none;">
+
+        <h4>계약 정보</h4>
+
+        <div>견적번호: <strong id="v_poderNo"></strong></div>
+        <div>고객명: <strong id="v_mbsName"></strong></div>
+        <div>전화번호: <strong id="v_phoneNo"></strong></div>
+        <div>견적일자: <strong id="v_poderDt"></strong></div>
+        <div>계약금액: <strong id="v_psaleAmt"></strong></div>
+
+        <hr>
+
+        <h4>상품 상세</h4>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>순번</th>
+                    <th>모델</th>
+                    <th>사이즈</th>
+                    <th>밀도</th>
+                    <th>길이</th>
+                    <th>기본금액</th>
+                    <th>판매금액</th>
+                    <th>옵션</th>
+                </tr>
+            </thead>
+            <tbody id="detailBody">
+                <!-- JS로 채워짐 -->
+            </tbody>
+        </table>
+
+        <hr>
+
+        <h4>✍ 서명</h4>
+
+        <div class="sign-box">
+            <canvas id="signPad"></canvas>
+        </div>
+
+        <button class="btn btn-secondary" onclick="clearSign()">지우기</button>
+        <button class="btn btn-success" onclick="printContract()">출력</button>
+    </div>
+
+</div>
+
+<script>
+let canvas, ctx;
+let drawing = false;
+
+function initCanvas() {
+    canvas = document.getElementById("signPad");
+    ctx = canvas.getContext("2d");
+    resizeCanvas();
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", draw);
+    canvas.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("mouseleave", endDraw);
+
+    canvas.addEventListener("touchstart", startTouch, { passive: false });
+    canvas.addEventListener("touchmove", moveTouch, { passive: false });
+    canvas.addEventListener("touchend", endDraw);
+}
+
+function resizeCanvas() {
+    const box = document.querySelector(".sign-box");
+    const ratio = window.devicePixelRatio || 1;
+
+    canvas.width  = box.clientWidth * ratio;
+    canvas.height = box.clientHeight * ratio;
+
+    canvas.style.width  = box.clientWidth + "px";
+    canvas.style.height = box.clientHeight + "px";
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(ratio, ratio);
+
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+}
+
+function startDraw(e) {
+    drawing = true;
+    ctx.beginPath();
+    ctx.moveTo(e.offsetX, e.offsetY);
+}
+
+function draw(e) {
+    if (!drawing) return;
+    ctx.lineTo(e.offsetX, e.offsetY);
+    ctx.stroke();
+}
+
+function endDraw() {
+    drawing = false;
+}
+
+function startTouch(e) {
+    e.preventDefault();
+    drawing = true;
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    ctx.beginPath();
+    ctx.moveTo(t.clientX - rect.left, t.clientY - rect.top);
+}
+
+function moveTouch(e) {
+    e.preventDefault();
+    if (!drawing) return;
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    ctx.lineTo(t.clientX - rect.left, t.clientY - rect.top);
+    ctx.stroke();
+}
+
+function clearSign() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+
+
+// function loadContract() {
+
+//     // 1. 입력값 가져오기
+//     var poderNo = document.getElementById("poderNo").value;
+
+//     if (!poderNo) {
+//         alert("견적서번호를 입력하세요.");
+//         return;
+//     }
+
+//     // 2. XMLHttpRequest 객체 생성
+//     var xhr = new XMLHttpRequest();
+
+//     // 3. 서버 요청 준비 (GET 방식)
+//     var url = "/contract/load?poderNo=" + encodeURIComponent(poderNo);
+//     xhr.open("GET", url, true);
+
+//     // 4. 서버 응답 처리 로직
+//     xhr.onreadystatechange = function () {
+
+//         // 요청이 끝났을 때
+//         if (xhr.readyState === 4) {
+
+//             // HTTP 200 OK 일 때만 정상 처리
+//             if (xhr.status === 200) {
+
+//                 // JSON 문자열 → JS 객체 변환
+//                 var data = JSON.parse(xhr.responseText);
+
+//                 console.log("서버 응답:", data);
+
+//                 // ====== 화면 표시 ======
+//                 document.getElementById("contractArea").style.display = "block";
+
+//                 // ====== 헤더 바인딩 ======
+//                 document.getElementById("v_poderNo").innerText = data.head.poderNo || "";
+//                 document.getElementById("v_mbsName").innerText = data.head.mbsName || "";
+//                 document.getElementById("v_phoneNo").innerText = data.head.phoneNo || "";
+//                 document.getElementById("v_poderDt").innerText = data.head.poderDt || "";
+//                 document.getElementById("v_psaleAmt").innerText = data.head.psaleAmt || "";
+
+//                 // ====== 디테일 테이블 초기화 ======
+//                 var body = document.getElementById("detailBody");
+//                 body.innerHTML = "";
+
+//                 // ====== 리스트 선택 ======
+//                 var list = [];
+//                 if (data.details) {
+//                     list = data.details;
+//                 } else if (data.detailList) {
+//                     list = data.detailList;
+//                 } else if (data.list) {
+//                     list = data.list;
+//                 }
+
+//                 // ====== 디테일 없을 때 ======
+//                 if (list.length === 0) {
+//                     body.innerHTML =
+//                         "<tr>" +
+//                         "<td colspan='8' style='color:#999'>상품 상세 데이터 없음</td>" +
+//                         "</tr>";
+//                     return;
+//                 }
+
+//                 // ====== 디테일 반복 ======
+//                 for (var i = 0; i < list.length; i++) {
+
+//                     var d = list[i];
+
+//                     // 옵션 문자열 만들기
+//                     var opt = [];
+
+//                     if (d.moColor) opt.push("특수컬러");
+//                     if (d.partOption) opt.push("파트옵션");
+//                     if (d.halfVent === "Y") opt.push("반접어");
+//                     if (d.bobYn === "Y") opt.push("BOB");
+
+//                     // 테이블 행 생성
+//                     var trHtml = ""
+//                         + "<tr>"
+//                         + "<td>" + (d.poderSeq || "") + "</td>"
+//                         + "<td>" + (d.pusModel || "") + "</td>"
+//                         + "<td>" + (d.sizeCode || "") + "</td>"
+//                         + "<td>" + (d.densityCode || "") + "</td>"
+//                         + "<td>" + (d.lengthCode || "") + "</td>"
+//                         + "<td>" + Number(d.baseAmt || 0).toLocaleString() + "</td>"
+//                         + "<td>" + Number(d.psaleAmt || 0).toLocaleString() + "</td>"
+//                         + "<td>" + opt.join(", ") + "</td>"
+//                         + "</tr>";
+
+//                     body.innerHTML += trHtml;
+//                 }
+
+//                 // ====== 서명 캔버스 초기화 ======
+//                 setTimeout(function () {
+//                     initCanvas();
+//                 }, 50);
+
+//             } else {
+//                 alert("조회 실패: 서버 오류 (" + xhr.status + ")");
+//             }
+//         }
+//     };
+
+//     // 5. 서버 요청 전송
+//     xhr.send(null);
+// }
+
+
+function loadContract() {
+    const poderNo = document.getElementById("poderNo").value;
+
+    fetch(`/contract/load?poderNo=${poderNo}`)
+        .then(res => res.json())
+        .then(data => {
+
+            console.log("서버 응답:", data);   
+
+            document.getElementById("contractArea").style.display = 'block';
+
+            document.getElementById("v_poderNo").innerText = data.head.poderNo;
+            document.getElementById("v_mbsName").innerText = data.head.mbsName;
+            document.getElementById("v_phoneNo").innerText = data.head.phoneNo;
+            document.getElementById("v_poderDt").innerText = data.head.poderDt;
+            document.getElementById("v_psaleAmt").innerText = data.head.psaleAmt;
+
+            const body = document.getElementById("detailBody");
+            body.innerHTML = "";
+
+            const list =
+                data.details ||
+                data.detailList ||
+                data.list ||
+                [];
+
+            if (list.length === 0) {
+                body.innerHTML = `
+                  <tr>
+                    <td colspan="8" style="color:#999">상품 상세 데이터 없음</td>
+                  </tr>`;
+                return;
+            }
+
+            list.forEach(d => {
+            const opt = [];
+            if (d.moColorAmt > 0) opt.push("특수컬러");
+            if (d.partOptionAmt > 0) opt.push("파트옵션");
+            if (d.halfVent === "Y") opt.push("반접어");
+            if (d.bobYn === "Y") opt.push("BOB");
+
+            body.innerHTML += `
+            <tr>
+                <td>${d.poderSeq || ""}</td>
+                <td>${d.pusModel || ""}</td>
+
+                <td>
+                ${d.sizeName 
+                    ? `${d.sizeName} (${d.sizeCode || ""})`
+                    : (d.sizeCode || "")
+                }
+                </td>
+
+                <td>
+                ${d.densityName 
+                    ? `${d.densityName} (${d.densityCode || ""})`
+                    : (d.densityCode || "")
+                }
+                </td>
+
+                <td>
+                ${d.lengthName 
+                    ? `${d.lengthName} (${d.lengthCode || ""})`
+                    : (d.lengthCode || "")
+                }
+                </td>
+
+                <td>${Number(d.baseAmt || 0).toLocaleString()}</td>
+                <td>${Number(d.psaleAmt || 0).toLocaleString()}</td>
+                <td>${opt.join(", ")}</td>
+            </tr>
+            `;
+        });
+
+
+            setTimeout(initCanvas, 50);
+        })
+        .catch(e => {
+            console.error(e);
+            alert("조회 실패");
+        });
+}
+
+function printContract() {
+    const poderNo = document.getElementById("poderNo").value;
+    const signImage = canvas.toDataURL("image/png");
+
+    fetch("/contract/print", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+            poderNo: poderNo,
+            signImageBase64: signImage
+        })
+    })
+    .then(res => res.text())
+    .then(msg => {
+        alert(msg);
+        window.location.href = `/contract/file/${poderNo}`;
+    })
+    .catch(e => alert("출력 실패"));
+}
+
+window.addEventListener("resize", () => {
+    if (canvas) resizeCanvas();
+});
+</script>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>게시글 수정</title>
+
+    <style>
+        .container-custom {
+            max-width: 800px;
+            margin-top: 3rem;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+    </style>
+</head>
+
+<body>
+
+<div th:fragment="content">
+     <!-- sidebar 트리용 메타 정보 -->
+    <div id="page-meta"
+         th:data-board-id="${post.boardId}"></div>
+
+    <div class="container container-custom">
+
+        <!-- ======================
+             타이틀
+        ======================= -->
+        <h2 class="mb-4 text-primary">
+            <i class="bi bi-pencil-square me-2"></i> 게시글 수정
+        </h2>
+        <hr class="mb-4">
+
+        <!-- ======================
+             게시글 수정 폼
+        ======================= -->
+        <form th:action="@{/board/post/update}" method="post">
+
+            <input type="hidden" name="postId" th:value="${post.postId}"/>
+
+            <!-- 제목 -->
+            <div class="mb-3">
+                <label for="postTitle" class="form-label">제목</label>
+                <input type="text"
+                       id="postTitle"
+                       name="title"
+                       class="form-control"
+                       th:value="${post.title}"
+                       required>
+            </div>
+
+            <!-- 내용 -->
+            <div class="mb-4">
+                <label for="postContent" class="form-label">내용</label>
+                <textarea id="postEditContent"
+                            name="content"
+                            class="form-control"
+                            rows="10"
+                            required
+                            th:text="${post.content}"></textarea>
+            </div>
+
+            <!-- ======================
+                 공개 설정 (비밀글 옵션)
+            ======================= -->
+            <div class="card border-warning mb-4">
+                <div class="card-header bg-warning bg-opacity-25 fw-bold">
+                    <i class="bi bi-lock-fill me-1"></i> 공개 설정
+                </div>
+
+                <div class="card-body">
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="secretCheck"
+                               name="secret"
+                               th:checked="${post.secret}">
+
+                        <label class="form-check-label fw-semibold"
+                               for="secretCheck">
+                            비밀글로 설정
+                        </label>
+
+                        <div class="form-text">
+                            비밀글은 작성자와 관리자만 열람할 수 있습니다.
+                        </div>
+                    </div>
+
+                    <div id="secretPwBox"
+                         th:style="${post.secret} ? 'display:block' : 'display:none'">
+
+                        <label class="form-label fw-semibold">
+                            비밀번호
+                            <small class="text-muted">(변경 시에만 입력)</small>
+                        </label>
+
+                        <input type="password"
+                               name="secretPw"
+                               class="form-control"
+                               placeholder="비밀글 비밀번호">
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 버튼 -->
+            <div class="d-flex justify-content-end gap-2 mb-4">
+                <a th:href="@{|/board/post/${post.postId}|}"
+                   class="btn btn-outline-secondary">
+                    취소
+                </a>
+
+                <button type="submit" class="btn btn-primary">
+                    저장
+                </button>
+            </div>
+
+        </form>
+
+        <!-- ======================
+             첨부파일
+        ======================= -->
+        <hr class="my-4">
+
+        <h5 class="mb-3">
+            <i class="bi bi-paperclip me-1"></i> 첨부파일
+        </h5>
+
+        <div th:if="${#lists.isEmpty(files)}" class="text-muted">
+            첨부된 파일이 없습니다.
+        </div>
+
+        <div th:each="file : ${files}" class="file-item">
+            <span>
+                <i class="bi bi-file-earmark me-1"></i>
+                <span th:text="${file.originalName}"></span>
+            </span>
+
+            <form th:action="@{/board/file/delete/{id}(id=${file.fileId})}"
+                  method="post"
+                  class="m-0"
+                  onsubmit="return confirm('파일을 삭제하시겠습니까?')">
+
+                <input type="hidden" name="postId"
+                       th:value="${post.postId}">
+                <button type="submit"
+                        class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- ======================
+             파일 추가 업로드
+        ======================= -->
+        <hr class="my-4">
+
+        <form th:action="@{/board/file/upload}"
+              method="post"
+              enctype="multipart/form-data">
+
+            <input type="hidden" name="postId"
+                   th:value="${post.postId}">
+
+            <div class="mb-3">
+                <label class="form-label">
+                    <i class="bi bi-upload me-1"></i> 파일 추가
+                </label>
+                <input type="file"
+                       name="files"
+                       multiple
+                       class="form-control">
+                <small class="text-muted">
+                    파일은 여러 개 선택 가능합니다.
+                </small>
+            </div>
+
+            <div class="text-end">
+                <button type="submit"
+                        class="btn btn-outline-primary">
+                    <i class="bi bi-plus-circle me-1"></i> 파일 업로드
+                </button>
+            </div>
+        </form>
+
+    </div>
+
+    <!-- ======================
+         비밀글 토글 스크립트
+    ======================= -->
+    <script>
+        (function () {
+            const check = document.getElementById("secretCheck");
+            const box = document.getElementById("secretPwBox");
+
+            if (!check || !box) return;
+
+            check.addEventListener("change", function () {
+                box.style.display = this.checked ? "block" : "none";
+            });
+        })();
+    </script>
+
+</div>
+
+</body>
+</html>

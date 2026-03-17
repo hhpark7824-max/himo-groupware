@@ -1,0 +1,56 @@
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+<div th:fragment="content">
+
+        <div class="container-fluid">
+            <div class="mb-4">
+                <a th:href="@{/downloader}" class="text-decoration-none small text-primary">
+                    <i class="bi bi-arrow-left"></i> 다운로드
+                </a>
+                <h2 class="fw-bold mt-2">사내벤처</h2>
+                <p class="text-muted mb-0">이동할 게시판을 선택하세요.</p>
+            </div>
+
+            <div class="row g-4">
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <a th:href="@{/board/75}" class="text-decoration-none">
+                        <div class="card h-100 border-0 shadow-sm downloader-card">
+                            <div class="card-body p-4">
+                                <h5 class="fw-bold text-dark">관련 서식</h5>
+                                <p class="text-muted mb-0">사내벤처 서식 자료</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <a th:href="@{/board/76}" class="text-decoration-none">
+                        <div class="card h-100 border-0 shadow-sm downloader-card">
+                            <div class="card-body p-4">
+                                <h5 class="fw-bold text-dark">안내 자료</h5>
+                                <p class="text-muted mb-0">사내벤처 안내 문서</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+        <style>
+            .downloader-card {
+                border-radius: 18px;
+                transition: all .2s ease;
+            }
+
+            .downloader-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+            }
+        </style>
+
+    </div>
+</div>
+</body>
+</html>

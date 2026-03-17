@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+<body>
+
+<div th:fragment="content"
+     class="container mt-4"
+     style="max-width: 500px">
+
+    <h3 class="mb-4">👤 내 정보 수정</h3>
+
+    <form method="post" th:action="@{/user/profile}">
+
+        <!-- 아이디 (읽기 전용) -->
+        <div class="mb-3">
+            <label class="form-label">아이디</label>
+            <input type="text"
+                   class="form-control"
+                   th:value="${user.userId}"
+                   disabled>
+        </div>
+
+        <!-- 이름 -->
+        <div class="mb-3">
+            <label class="form-label">이름</label>
+            <input type="text"
+                   name="kname"
+                   class="form-control"
+                   th:value="${user.kname}"
+                   required>
+        </div>
+
+        <!-- 비밀번호 -->
+        <div class="mb-3">
+            <label class="form-label">새 비밀번호</label>
+            <input type="password"
+                   name="password"
+                   class="form-control"
+                   placeholder="변경 시에만 입력">
+        </div>
+
+        <!-- 사업장 -->
+        <div class="mb-3">
+            <label class="form-label">사업장</label>
+            <select name="saupjang"
+                    class="form-select"
+                    required>
+                <option value="">-- 사업장을 선택하세요 --</option>
+
+                <th:block th:each="row : ${saupjangList}">
+                    <option th:value="${row.saupjang}"
+                            th:text="${row.saupjang + ' - ' + row.saupjangDesc}"
+                            th:selected="${row.saupjang == user.saupjang}">
+                    </option>
+                </th:block>
+            </select>
+        </div>
+
+        <!-- 저장 버튼 -->
+        <button class="btn btn-primary w-100">
+            저장
+        </button>
+
+        <!-- 성공 메시지 -->
+        <div th:if="${param.success}"
+             class="alert alert-success mt-3">
+            저장되었습니다.
+        </div>
+
+    </form>
+
+</div>
+
+</body>
+</html>

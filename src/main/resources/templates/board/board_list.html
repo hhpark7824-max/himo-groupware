@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<div th:fragment="content">
+
+    <div class="max-w-6xl mx-auto px-4 py-6">
+
+        <!-- 관리자 버튼 -->
+        <div th:if="${session.role == 'ROLE_ADMIN'}" class="text-end mb-4">
+            <a href="/admin/home"
+               class="btn btn-danger shadow-sm">
+                <i class="bi bi-tools me-1"></i> 관리자 홈
+            </a>
+        </div>
+
+        <!-- 타이틀 -->
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-2">
+            <i class="bi bi-list-ul text-primary me-2"></i>
+            게시판 목록
+        </h1>
+
+        <p class="text-gray-500 mb-6">
+            원하는 게시판을 선택하세요.
+        </p>
+
+        <!-- 게시판 없음 -->
+        <div th:if="${#lists.isEmpty(boards)}"
+             class="bg-warning-subtle border border-warning
+                    text-warning-emphasis rounded p-4 text-center fw-semibold">
+            등록된 게시판이 없습니다.
+        </div>
+
+        <!-- 카드 목록 -->
+        <div th:unless="${#lists.isEmpty(boards)}"
+             class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <a th:each="b : ${boards}"
+               th:href="@{/board/{id}(id=${b.boardId})}"
+               class="block p-6 bg-white rounded-xl shadow
+                      hover:shadow-lg hover:-translate-y-1
+                      transition duration-200 border">
+
+                <i class="bi bi-journal-text text-primary text-3xl mb-3 block"></i>
+
+                <h3 th:text="${b.boardName}"
+                    class="text-lg font-bold text-gray-800 truncate">
+                    게시판명
+                </h3>
+
+                <p th:text="${b.boardDesc}"
+                   class="text-sm text-gray-500 mt-1 line-clamp-2">
+                    게시판 설명
+                </p>
+
+            </a>
+        </div>
+
+    </div>
+
+</div>
+</html>

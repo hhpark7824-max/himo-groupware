@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>결재 처리</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-5xl mx-auto px-6 py-10">
+
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-extrabold">결재 처리</h1>
+        <div>
+            <a th:href="@{/appr/home}" class="px-4 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 transition duration-150 ease-in-out">
+                전자결재 홈
+            </a>
+        </div>
+        </div>
+
+
+    <div class="bg-white p-6 rounded-xl shadow mb-6">
+
+        <h2 class="text-xl font-bold mb-2"
+            th:text="${doc.title}"></h2>
+
+        <pre class="whitespace-pre-wrap text-sm text-gray-800"
+              th:text="${doc.content}"></pre>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow mb-6">
+
+        <h3 class="font-bold mb-4">결재선</h3>
+
+        <ul class="space-y-2">
+            <li th:each="l : ${lines}"
+                class="flex justify-between text-sm">
+
+                <span>
+                    <span th:text="${l.stepNo}"></span>차 -
+                    <span th:text="${l.approverId}"></span>
+                </span>
+
+                <span th:text="${l.status}"
+                      class="font-semibold"></span>
+            </li>
+        </ul>
+    </div>
+
+    <form th:action="@{/appr/approve/{id}(id=${line.id})}"
+          method="post"
+          class="bg-white p-6 rounded-xl shadow space-y-4">
+
+        <textarea name="comment"
+                  rows="4"
+                  placeholder="의견 (선택)"
+                  class="w-full border rounded px-4 py-2"></textarea>
+
+        <div class="flex justify-end gap-3">
+
+            <button formaction
+                    th:formaction="@{/appr/reject/{id}(id=${line.id})}"
+                    class="px-5 py-2 bg-red-600 text-white rounded">
+                반려
+            </button>
+
+            <button type="submit"
+                    class="px-5 py-2 bg-blue-600 text-white rounded">
+                승인
+            </button>
+        </div>
+    </form>
+
+</div>
+
+</body>
+</html>

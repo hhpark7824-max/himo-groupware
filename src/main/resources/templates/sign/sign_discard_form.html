@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/layout :: layout(~{::content})}">
+
+<body>
+
+<div th:fragment="content">
+
+<style>
+/* ===== 서명 영역 스타일 ===== */
+.sign-box {
+    border: 1px solid #ccc;
+    width: 100%;
+    height: 220px;          /* 세로만 고정 */
+    margin: 0 auto;
+    position: relative;
+
+    /* 중요: 상위 컨테이너까지 터치 제스처 차단 */
+    touch-action: none;
+}
+
+#signPad {
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    display: block;
+
+    /* 중요: 캔버스 터치/펜 입력 차단(스크롤/줌/제스처 방지) */
+    touch-action: none;
+}
+
+/* ================= 반응형 보강 ================= */
+
+/* 태블릿 이상: 가로 유지 + 서명 영역 넓힘 */
+@media (min-width: 768px) {
+    .row.align-items-end.my-4 {
+        flex-wrap: nowrap;
+    }
+
+    .row.align-items-end.my-4 > .col-7 {
+        flex: 0 0 70%;
+        max-width: 70%;
+    }
+
+    .row.align-items-end.my-4 > .col-5 {
+        flex: 0 0 30%;
+        max-width: 30%;
+    }
+}
+
+/* 모바일: 세로 스택 */
+@media (max-width: 767px) {
+    .row.align-items-end.my-4 > div {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+</style>
+
+<div class="container" style="max-width:1000px">
+
+    <!-- ================= 타이틀 ================= -->
+    <div class="text-center my-4">
+        <div class="border rounded-pill py-2 bg-light fw-bold fs-5"
+             th:text="${title}">
+            제품 폐기 동의서
+        </div>
+    </div>
+
+    <!-- ================= 인적사항 ================= -->
+    <div class="mb-3">
+        <div class="fw-bold mb-2">○ 인적사항</div>
+
+        <table class="table table-bordered align-middle">
+            <tr>
+                <th style="width:100px" class="table-light text-center">성명</th>
+                <td style="width:160px" th:text="${order.mbsName}">진금주</td>
+
+                <th style="width:120px" class="table-light text-center">전화번호</th>
+                <td style="width:240px" th:text="${order.hpNo}">010-4529-9689</td>
+
+                <th style="width:120px" class="table-light text-center">확인자</th>
+                <td style="width:180px">
+                    <select class="form-select form-select-sm w-100" id="confirmUser">
+                        <option value="">-- 선택 --</option>
+                        <option th:each="u : ${confirmUsers}"
+                                th:value="${u.userName}"
+                                th:text="${u.userName}"
+                                th:selected="${u.userName == defaultConfirmUser}">
+                        </option>
+                    </select>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ================= 제품내역 ================= -->
+    <div class="mb-4">
+        <div class="fw-bold mb-2">○ 제품내역</div>
+
+        <table class="table table-bordered text-center align-middle">
+            <thead>
+            <tr class="table-light">
+                <th style="width:60px">NO</th>
+                <th style="width:150px">오더일</th>
+                <th style="width:240px">오더번호</th>
+                <th>모델</th>
+                <th style="width:150px">비고</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>1</td>
+                <td th:text="${order.oderDt}">2016.09.23</td>
+                <td th:text="${order.oderNo}">C14061609089</td>
+                <td th:text="${order.model}">AIR-DX</td>
+                <td></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ================= 동의 문구 ================= -->
+    <div class="text-center my-5">
+        <p class="fs-6" id="consentText" th:text="${consentText}">
+            위 제품의 폐기를 동의하며 해당 절차 및 권한을 (유)하이모에 위임합니다.
+        </p>
+    </div>
+
+    <!-- ================= 서명 영역 ================= -->
+    <div class="row align-items-end my-4">
+
+        <!-- 왼쪽: 캔버스 + 지우기 -->
+        <div class="col-7">
+            <div class="sign-box">
+                <canvas id="signPad"></canvas>
+            </div>
+
+            <div class="mt-3 d-flex justify-content-end">
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        onclick="clearPad()">
+                    지우기
+                </button>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 날짜 + (인) + 등록 -->
+        <div class="col-5 d-flex flex-column align-items-end justify-content-end">
+            <div class="fs-6 mb-2"
+                 th:text="${#temporals.format(today, 'yyyy년 MM월 dd일')}">
+                2026년 01월 22일
+            </div>
+
+            <div class="mb-3">( 인 )</div>
+
+            <button class="btn btn-primary px-4"
+                    type="button"
+                    onclick="submitSign()">
+                등록
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ================= hidden ================= -->
+    <input type="hidden" id="signType" th:value="${signType}">
+    <input type="hidden" id="oderNo"  th:value="${order.oderNo}">
+    <input type="hidden" id="mbsNo"   th:value="${order.mbsNo}">
+
+</div>
+
+<!-- ================= Script (Pointer Events: 마우스/손가락/펜 통합) ================= -->
+<script>
+let canvas, ctx;
+let isDrawing = false;
+let hasSigned = false;
+
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+
+    // 현재 그림 백업(에러 방지)
+    let old = null;
+    try {
+        if (canvas.width > 0 && canvas.height > 0) {
+            old = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+    } catch(e) { old = null; }
+
+    canvas.width  = Math.max(1, Math.floor(rect.width  * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    // 좌표계: CSS 기준 유지
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // DPR만큼 선 두께 보정
+    ctx.lineWidth = 2 * dpr;
+    ctx.lineCap   = 'round';
+    ctx.strokeStyle = '#000';
+
+    if (old && old.width && old.height) {
+        ctx.putImageData(old, 0, 0);
+    }
+}
+
+function getPosFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    return {
+        x: (e.clientX - rect.left) * dpr,
+        y: (e.clientY - rect.top)  * dpr
+    };
+}
+
+function pointerDown(e) {
+    e.preventDefault();
+
+    isDrawing = true;
+    hasSigned = true;
+
+    if (canvas.setPointerCapture) {
+        canvas.setPointerCapture(e.pointerId);
+    }
+
+    const p = getPosFromEvent(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+}
+
+function pointerMove(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+
+    const p = getPosFromEvent(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+}
+
+function pointerUp(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+
+    isDrawing = false;
+
+    if (canvas.releasePointerCapture) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch(_) {}
+    }
+}
+
+window.addEventListener('load', () => {
+    canvas = document.getElementById('signPad');
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    canvas.style.touchAction = 'none';
+
+    canvas.addEventListener('pointerdown', pointerDown, { passive: false });
+    canvas.addEventListener('pointermove', pointerMove, { passive: false });
+    canvas.addEventListener('pointerup', pointerUp, { passive: false });
+    canvas.addEventListener('pointercancel', pointerUp, { passive: false });
+    canvas.addEventListener('pointerleave', pointerUp, { passive: false });
+});
+
+function clearPad() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasSigned = false;
+}
+
+async function downloadPdf(signType, oderNo) {
+    const url = `/sign/pdf/download?signType=${encodeURIComponent(signType)}&oderNo=${encodeURIComponent(oderNo)}`;
+
+    const res = await fetch(url, { method: 'GET' });
+    if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || 'PDF 다운로드 실패');
+    }
+
+    const blob = await res.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = `${oderNo}_${signType}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    window.URL.revokeObjectURL(blobUrl);
+}
+
+async function submitSign() {
+
+    const confirmUser = document.getElementById('confirmUser').value;
+    if (!confirmUser) {
+        alert('확인자를 선택하세요.');
+        return;
+    }
+
+    if (!hasSigned) {
+        alert('서명이 필요합니다.');
+        return;
+    }
+
+    const signType = document.getElementById('signType').value;
+    const oderNo   = document.getElementById('oderNo').value;
+    const dataUrl  = canvas.toDataURL('image/png');
+
+    try {
+        const res = await fetch('/sign/save', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                signType: signType,
+                mbsNo: document.getElementById('mbsNo').value,
+                oderNo: oderNo,
+                consentText: document.getElementById('consentText').innerText,
+                signatureDataUrl: dataUrl,
+                confirmUser: confirmUser
+            })
+        });
+
+        if (!res.ok) {
+            const txt = await res.text();
+            alert('저장 실패: ' + txt);
+            return;
+        }
+
+        alert('저장되었습니다. PDF 다운로드를 시작합니다.');
+
+        await downloadPdf(signType, oderNo);
+
+        location.href = '/sign/discard';
+
+    } catch (e) {
+        alert('저장/다운로드 중 오류: ' + e);
+    }
+}
+</script>
+
+</div>
+</body>
+</html>
